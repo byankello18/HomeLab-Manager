@@ -1,0 +1,3 @@
+SERVER_NAME='dash.example.home linuxdash.example.home'
+LAN_CIDR=192.0.2.0/24
+WEB_USER=admin

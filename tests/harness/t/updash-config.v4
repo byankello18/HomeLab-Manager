@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""
+/usr/local/sbin/updash-config  (root:root 0755) on each VM.
+
+The 'updash' user may run only these exact commands, via sudo:
+  updash-config timezone      set the timezone       (name on stdin, e.g. America/New_York)
+  updash-config ntp           set the NTP server(s)  (hostnames/IPs on stdin, space separated)
+
+Values come on stdin so the sudo rule has no wildcards (sudo-rs compatible),
+and they're checked here before anything is changed.
+NTP works with systemd-timesyncd (older Ubuntu) and chrony (newer Ubuntu).
+"""
+import os, re, subprocess, sys, time
+
+AGENT_VERSION = 3
+HOST_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,62})(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}))*$")
+TIMESYNCD_DROPIN = "/etc/systemd/timesyncd.conf.d/50-updash.conf"
+CHRONY_CONF = "/etc/chrony/chrony.conf"
+CHRONY_SOURCES = "/etc/chrony/sources.d/updash.sources"
+DISABLED = "#updash-disabled# "
+
+
+def run(cmd, check=True):
+    print("$ " + " ".join(cmd), flush=True)
+    p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    out = (p.stdout + p.stderr).strip()
+    if out:
+        print(out, flush=True)
+    if check and p.returncode != 0:
+        sys.exit(f"!! command failed: {' '.join(cmd)}")
+    return p
+
+
+def active(unit):
+    return subprocess.run(["systemctl", "is-active", "--quiet", unit], stdin=subprocess.DEVNULL).returncode == 0
+
+
+def unit_exists(unit):
+    return subprocess.run(["systemctl", "cat", unit], stdin=subprocess.DEVNULL,
+                          capture_output=True).returncode == 0
+
+
+def set_timezone(value):
+    zones = subprocess.run(["timedatectl", "list-timezones"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL).stdout.split()
+    if value not in zones:
+        sys.exit(f"!! unknown timezone: {value}")
+    run(["timedatectl", "set-timezone", value])
+    print(f"==> Timezone is now {value}")
+
+
+def write(path, text, mode=0o644):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".updash-tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def set_ntp_chrony(servers, unit):
+    write(CHRONY_SOURCES, "# Managed by updash (Default settings)\n"
+          + "".join(f"server {s} iburst\n" for s in servers))
+    # turn off the distro's default pools so only your server(s) are used
+    if os.path.exists(CHRONY_CONF):
+        lines, changed = open(CHRONY_CONF).read().splitlines(True), False
+        for i, l in enumerate(lines):
+            if re.match(r"^\s*(pool|server)\s", l):
+                lines[i] = DISABLED + l
+                changed = True
+        if changed:
+            write(CHRONY_CONF + ".updash-backup", open(CHRONY_CONF).read())
+            write(CHRONY_CONF, "".join(lines))
+            print(f"==> Turned off the default pool/server lines in {CHRONY_CONF} (backup: {CHRONY_CONF}.updash-backup)")
+    run(["systemctl", "restart", unit])
+
+
+def set_ntp_timesyncd(servers):
+    write(TIMESYNCD_DROPIN, "# Managed by updash (Default settings)\n[Time]\nNTP=" + " ".join(servers) + "\n")
+    run(["timedatectl", "set-ntp", "true"], check=False)
+    run(["systemctl", "restart", "systemd-timesyncd"])
+
+
+def set_ntp(servers):
+    if not 1 <= len(servers) <= 5 or not all(HOST_RE.match(s) and len(s) <= 253 for s in servers):
+        sys.exit("!! give 1 to 5 NTP servers (hostnames or IP addresses)")
+    chrony = next((u for u in ("chrony", "chronyd") if active(u)), None)
+    if chrony:
+        print(f"==> Using chrony; setting NTP server(s): {' '.join(servers)}")
+        set_ntp_chrony(servers, chrony)
+    elif active("systemd-timesyncd") or unit_exists("systemd-timesyncd.service"):
+        print(f"==> Using systemd-timesyncd; setting NTP server(s): {' '.join(servers)}")
+        set_ntp_timesyncd(servers)
+    else:
+        sys.exit("!! no time-sync service found (install chrony or systemd-timesyncd)")
+    for _ in range(10):      # give it a moment to sync
+        time.sleep(1)
+        p = subprocess.run(["timedatectl", "show", "-p", "NTPSynchronized", "--value"],
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        if p.stdout.strip() == "yes":
+            print("==> Clock is synchronized")
+            return
+    print("==> Settings applied; the clock hasn't reported a sync yet (it can take a minute)")
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in ("timezone", "ntp"):
+        sys.exit("usage: updash-config timezone|ntp   (value on stdin)")
+    value = sys.stdin.read(4096)
+    if sys.argv[1] == "timezone":
+        tz = value.strip()
+        if not re.match(r"^[A-Za-z0-9_+\-]+(/[A-Za-z0-9_+\-]+){0,2}$", tz):
+            sys.exit("!! bad timezone name")
+        set_timezone(tz)
+    else:
+        set_ntp(value.split())
+
+
+if __name__ == "__main__":
+    main()

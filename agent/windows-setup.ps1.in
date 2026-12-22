@@ -1,0 +1,174 @@
+# HomeLab Manager: Windows setup. Run by the dashboard over SSH with your admin
+# login when you add a Windows VM (safe to run again; Re-run setup does).
+#  - creates a STANDARD (non-admin) user 'homelabmgr' that logs in with the dashboard's SSH key only
+#  - installs a SYSTEM scheduled task that checks Windows Update every 4 hours (read-only)
+# Nothing here installs updates or changes any other settings.
+$ErrorActionPreference = 'Stop'
+$AgentVersion = 13      # 11: Veeam job schedules; 12: status files swapped in one step; 13: HomeLab Manager name
+$PubKey = '__PUBKEY__'
+$Dir = Join-Path $env:ProgramData 'homelabmgr'
+$SshDir = Join-Path $env:ProgramData 'ssh'
+$Cfg = Join-Path $SshDir 'sshd_config'
+$Keys = Join-Path $SshDir 'homelabmgr_authorized_keys'
+function Say($m) { [Console]::Out.WriteLine("==> $m"); [Console]::Out.Flush() }   # flushed so the log updates live
+
+try {
+    $cs = Get-CimInstance Win32_ComputerSystem
+    $isDC = $cs.DomainRole -ge 4
+    if (-not (Test-Path $Cfg)) { throw "OpenSSH Server isn't installed (no $Cfg). The commands are in Add VM when you pick Windows." }
+
+    # ---- the homelabmgr user (standard user; its password is random and never used)
+    # 14 characters: 'net user' stops to ask a Y/N question for anything longer. The account
+    # can't log in with a password anyway (sshd_config below allows its key only).
+    $chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    $bytes = New-Object byte[] 11
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $pw = 'Aa1' + (-join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] }))
+    # (redirects go through cmd: in Windows PowerShell, redirecting a native command's
+    #  stderr while ErrorActionPreference is Stop turns it into a terminating error)
+    cmd /c "net user homelabmgr >nul 2>&1"
+    if ($LASTEXITCODE -eq 0) {
+        Say "homelabmgr user exists; giving it a new random password"
+        & net user homelabmgr $pw | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "couldn't reset the homelabmgr user's password" }
+    } else {
+        Say $(if ($isDC) { "Creating the homelabmgr user (a standard DOMAIN user, because this is a domain controller)" } else { "Creating the homelabmgr user (standard local user)" })
+        & net user homelabmgr $pw /add /comment:"HomeLab Manager (read-only status checks)" /passwordchg:no | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "couldn't create the homelabmgr user" }
+    }
+    try {   # password never expires (the account only ever logs in with its SSH key)
+        $where = if ($isDC) { $env:USERDOMAIN } else { $env:COMPUTERNAME }
+        $u = [ADSI]"WinNT://$where/homelabmgr,user"
+        $u.UserFlags.Value = $u.UserFlags.Value -bor 0x10000
+        $u.SetInfo()
+    } catch { Say "Note: couldn't set 'password never expires' ($($_.Exception.Message))" }
+
+    # ---- its SSH key, in a file only admins/SYSTEM can change
+    Say "Installing the dashboard's SSH key"
+    [IO.File]::WriteAllText($Keys, $PubKey + "`n", (New-Object Text.ASCIIEncoding))
+    & icacls $Keys /inheritance:r /grant "SYSTEM:F" /grant "Administrators:F" /grant "homelabmgr:R" | Out-Null
+    # ---- sshd_config: where homelabmgr's key lives, and let homelabmgr through AllowGroups/AllowUsers
+    $orig = [IO.File]::ReadAllText($Cfg)
+    $lines = [Collections.Generic.List[string]]($orig -split "\r?\n")
+    $firstMatch = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '^\s*Match\s') { $firstMatch = $i; break } }
+    $end = if ($firstMatch -ge 0) { $firstMatch } else { $lines.Count }
+    for ($i = 0; $i -lt $end; $i++) {
+        if ($lines[$i] -match '^\s*AllowGroups\s+(.*)$' -and $Matches[1] -notmatch '(^|\s)homelabmgr-ssh(\s|$)') {
+            cmd /c "net localgroup homelabmgr-ssh >nul 2>&1"
+            if ($LASTEXITCODE -ne 0) {
+                Say "Creating the group homelabmgr-ssh (your sshd_config only lets listed groups log in)"
+                & net localgroup homelabmgr-ssh /add /comment:"HomeLab Manager SSH access" | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "couldn't create the homelabmgr-ssh group" }
+            }
+            cmd /c "net localgroup homelabmgr-ssh homelabmgr /add >nul 2>&1"   # errors harmlessly if it's already a member
+            if (-not ((& net localgroup homelabmgr-ssh) -match '^homelabmgr$')) { throw "couldn't add homelabmgr to the homelabmgr-ssh group" }
+            Say "Adding homelabmgr-ssh to AllowGroups in sshd_config"
+            $lines[$i] = $lines[$i].TrimEnd() + ' homelabmgr-ssh'
+        } elseif ($lines[$i] -match '^\s*AllowUsers\s+(.*)$' -and $Matches[1] -notmatch '(^|\s|\\)homelabmgr(\s|$)') {
+            Say "Adding homelabmgr to AllowUsers in sshd_config"
+            $lines[$i] = $lines[$i].TrimEnd() + $(if ($isDC) { " $($env:USERDOMAIN.ToLower())\homelabmgr" } else { ' homelabmgr' })
+        }
+    }
+    # On a domain controller homelabmgr is a domain account, which sshd knows as domain\homelabmgr
+    $matchLine = if ($isDC) { "Match User homelabmgr,$($env:USERDOMAIN.ToLower())\homelabmgr" } else { 'Match User homelabmgr' }
+    $old = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match '^\s*Match User homelabmgr(,\S+)?\s*$') { $old = $i; break } }
+    if ($old -ge 0 -and $lines[$old].Trim() -ne $matchLine) {
+        Say "Updating the homelabmgr Match block in sshd_config"
+        $lines[$old] = $matchLine
+    } elseif ($old -lt 0) {
+        Say "Pointing sshd at homelabmgr's key file (a Match block at the end of sshd_config)"
+        $lines.AddRange([string[]]@('', '# Added by HomeLab Manager', $matchLine,
+            '       AuthorizedKeysFile __PROGRAMDATA__/ssh/homelabmgr_authorized_keys', '       PasswordAuthentication no'))
+    }
+    $text = ($lines -join "`r`n").TrimEnd() + "`r`n"
+    $restart = $false
+    if ($text -ne $orig) {
+        Copy-Item $Cfg "$Cfg.homelabmgr-backup" -Force
+        [IO.File]::WriteAllText($Cfg, $text, (New-Object Text.UTF8Encoding $false))
+        $sshd = Join-Path $env:WINDIR 'System32\OpenSSH\sshd.exe'
+        if (Test-Path $sshd) {
+            $check = cmd /c "`"$sshd`" -t 2>&1" | Out-String
+            if ($LASTEXITCODE -ne 0) {
+                Copy-Item "$Cfg.homelabmgr-backup" $Cfg -Force
+                throw "sshd rejected the config change, so it was undone: $check"
+            }
+        }
+        $restart = $true
+    }
+
+    # ---- the Windows Update check (SYSTEM scheduled task) and its output folder
+    Say "Installing the Windows Update check (scheduled task 'homelabmgr-update-check', every 4 hours)"
+    New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+    $wu = @'
+__WUCHECK__
+'@
+    [IO.File]::WriteAllText((Join-Path $Dir 'wu-check.ps1'), $wu, (New-Object Text.UTF8Encoding $false))
+    $status = @'
+__STATUS__
+'@
+    [IO.File]::WriteAllText((Join-Path $Dir 'status.ps1'), $status, (New-Object Text.UTF8Encoding $false))
+    [IO.File]::WriteAllText((Join-Path $Dir 'agent-version.txt'), "$AgentVersion", (New-Object Text.ASCIIEncoding))
+    & icacls $Dir /inheritance:r /grant "SYSTEM:(OI)(CI)F" /grant "Administrators:(OI)(CI)F" /grant "homelabmgr:(OI)(CI)RX" | Out-Null
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' `
+        -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Dir\wu-check.ps1`""
+    $triggers = @((New-ScheduledTaskTrigger -AtStartup),
+                  (New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Hours 4)))
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+    Register-ScheduledTask -TaskName 'homelabmgr-update-check' -Action $action -Trigger $triggers -Settings $settings `
+        -User 'SYSTEM' -RunLevel Highest -Description 'HomeLab Manager: checks Windows Update (read-only)' -Force | Out-Null
+    Start-ScheduledTask -TaskName 'homelabmgr-update-check'
+
+    # ---- the status collector (SYSTEM, every 15 minutes); homelabmgr may only start it
+    Say "Installing the status collector (scheduled task 'homelabmgr-status', every 5 minutes)"
+    $sa = New-ScheduledTaskAction -Execute 'powershell.exe' `
+        -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Dir\status.ps1`""
+    $st = @((New-ScheduledTaskTrigger -AtStartup),
+            (New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 5)))
+    $ss = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+    Register-ScheduledTask -TaskName 'homelabmgr-status' -Action $sa -Trigger $st -Settings $ss `
+        -User 'SYSTEM' -RunLevel Highest -Description 'HomeLab Manager: collects status (read-only)' -Force | Out-Null
+    $sid = (New-Object Security.Principal.NTAccount('homelabmgr')).Translate([Security.Principal.SecurityIdentifier]).Value
+    $svc = New-Object -ComObject Schedule.Service; $svc.Connect()
+    $task = $svc.GetFolder('\').GetTask('homelabmgr-status')
+    $sd = $task.GetSecurityDescriptor(4)            # DACL only
+    if ($sd -notmatch [regex]::Escape($sid)) { $task.SetSecurityDescriptor($sd + "(A;;FRFX;;;$sid)", 0) }
+    Start-ScheduledTask -TaskName 'homelabmgr-status'
+
+    # ---- scheduled tasks in one folder, shown and changed from the dashboard: SYSTEM applies one
+    # request at a time (schedule, on/off, run now); homelabmgr may only leave a request and start it
+    $taskFolder = '__TASKFOLDER__'
+    Say "Letting the dashboard show and reschedule the tasks in $taskFolder (scheduled task 'homelabmgr-tasks')"
+    $tasksPs = @'
+__TASKS__
+'@
+    [IO.File]::WriteAllText((Join-Path $Dir 'tasks.ps1'), $tasksPs, (New-Object Text.UTF8Encoding $false))
+    [IO.File]::WriteAllText((Join-Path $Dir 'task-folder.txt'), $taskFolder, (New-Object Text.ASCIIEncoding))
+    $req = Join-Path $Dir 'requests'
+    New-Item -ItemType Directory -Force -Path $req | Out-Null
+    & icacls $req /inheritance:r /grant "SYSTEM:(OI)(CI)F" /grant "Administrators:(OI)(CI)F" /grant "homelabmgr:(OI)(CI)M" | Out-Null
+    $ta = New-ScheduledTaskAction -Execute 'powershell.exe' `
+        -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$Dir\tasks.ps1`""
+    $tset = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+    Register-ScheduledTask -TaskName 'homelabmgr-tasks' -Action $ta -Settings $tset `
+        -User 'SYSTEM' -RunLevel Highest -Description "HomeLab Manager: changes the schedule of tasks in $taskFolder" -Force | Out-Null
+    $task = $svc.GetFolder('\').GetTask('homelabmgr-tasks')
+    $sd = $task.GetSecurityDescriptor(4)
+    if ($sd -notmatch [regex]::Escape($sid)) { $task.SetSecurityDescriptor($sd + "(A;;FRFX;;;$sid)", 0) }
+    Say "Started the first update check (it can take a few minutes)"
+
+    # ---- sshd only reads the new key location after a restart; do it a few seconds after this session ends
+    if ($restart) {
+        Say "Restarting OpenSSH Server in a few seconds to pick up the homelabmgr key"
+        $r = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -Command "Start-Sleep 6; Restart-Service sshd -Force; ' +
+             'Unregister-ScheduledTask -TaskName homelabmgr-sshd-restart -Confirm:$false"')
+        Register-ScheduledTask -TaskName 'homelabmgr-sshd-restart' -Action $r -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
+        Start-ScheduledTask -TaskName 'homelabmgr-sshd-restart'
+    }
+    Say "Done: $env:COMPUTERNAME is ready for the dashboard"
+    exit 0
+} catch {
+    Write-Output "!! $($_.Exception.Message)"
+    exit 1
+}

@@ -1,0 +1,27 @@
+from playwright.sync_api import sync_playwright
+B = "http://127.0.0.1:8099"
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    pg = b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(B + "/"); pg.wait_for_timeout(700)
+    pg.fill("#l-user", "admin"); pg.fill("#l-pass", "correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(2500)
+    pg.goto(B + "/#servers"); pg.wait_for_timeout(3500)
+    pg.screenshot(path="/tmp/t/m4-servers.png")
+    pg.locator(".m-row").nth(1).click(); pg.wait_for_timeout(600)
+    print("detail:", pg.locator(".m-detail-card").count(), "| title:", pg.locator("#mob-title").inner_text(), "| toolbar hidden:", not pg.locator("#filter").is_visible())
+    pg.screenshot(path="/tmp/t/m4-server-page.png")
+    pg.go_back(); pg.wait_for_timeout(600)
+    print("after back:", pg.locator(".m-detail-card").count(), "rows:", pg.locator(".m-row").count(), "| title:", pg.locator("#mob-title").inner_text(), "| hash:", pg.evaluate("location.hash"))
+    pg.locator(".m-row").first.click(); pg.wait_for_timeout(400); pg.click("[data-m-back]"); pg.wait_for_timeout(500)
+    print("back button:", pg.locator(".m-detail-card").count())
+    pg.locator(".m-row").first.click(); pg.wait_for_timeout(400); pg.click('[data-apptab="sites"]'); pg.wait_for_timeout(1500)
+    pg.screenshot(path="/tmp/t/m4-sites.png")
+    print("sites rows:", pg.locator("#sites-view .m-row").count())
+    pg.locator("#sites-view .m-row").nth(1).click(); pg.wait_for_timeout(500)
+    print("site page:", pg.locator(".m-st-detail").count(), "| title:", pg.locator("#mob-title").inner_text())
+    pg.screenshot(path="/tmp/t/m4-site-page.png")
+    pg.click('[data-apptab="servers"]'); pg.wait_for_timeout(1500); print("servers clean:", pg.locator(".m-detail-card").count(), pg.locator("#mob-title").inner_text())
+    pg.goto(B + "/#dns"); pg.wait_for_timeout(2500); print("tiles:", pg.locator(".dn-tiles").inner_text().replace("\n", " | "))
+    pg.screenshot(path="/tmp/t/m4-dns.png")
+    print("errors:", errs); b.close()

@@ -1,0 +1,1 @@
+up --reset --operator=homelabmgr --accept-dns=false --hostname=vm --advertise-routes=192.0.2.0/24 --timeout=10m

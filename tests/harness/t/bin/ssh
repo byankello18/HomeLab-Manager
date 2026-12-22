@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+import os, sys, subprocess, time, json
+a = sys.argv[1:]; i = 0; luser = None
+while i < len(a) and a[i].startswith("-"):
+    if a[i] == "-l": luser = a[i+1]
+    i += 1 if a[i] in ("-T","-n") else 2
+target, cmd = a[i], a[i+1:]
+user, host = (luser, target) if luser else target.rsplit("@", 1)
+target = f"{user}@{host}"
+open("/tmp/t/ssh.log","a").write(f"{target} {' '.join(cmd)[:90]}\n")
+AF = f"/tmp/t/acct_{host}"
+acct = open(AF).read().strip() if os.path.exists(AF) else "updash"
+if host.startswith("down") or os.path.exists(f"/tmp/t/off_{host}"):     # a test can take a VM off the network
+    print("ssh: connect to host %s port 22: No route to host" % host, file=sys.stderr); sys.exit(255)
+if host.startswith("win"):
+    line = " ".join(cmd)
+    if "PubkeyAuthentication=no" in a:
+        pw = subprocess.run([os.environ["SSH_ASKPASS"]], capture_output=True, text=True).stdout.strip()
+        if pw != "hunter2": print(f"{user}@{host}: Permission denied (publickey,password,keyboard-interactive).", file=sys.stderr); sys.exit(255)
+    elif user != acct: print(f"{user}@{host}: Permission denied (publickey).", file=sys.stderr); sys.exit(255)
+    if line == "cmd /c ver":
+        print("\r\nMicrosoft Windows [Version 10.0.20348.2849]"); sys.exit(0)
+    if line.startswith("powershell"):
+        script = sys.stdin.read()
+        if "PubkeyAuthentication=no" in a:
+            assert "__PUBKEY__" not in script and "__WUCHECK__" not in script and "__STATUS__" not in script and "homelabmgr-status" in script and "ssh-ed25519" in script and "AgentVersion = 10" in script and "__TASKS__" not in script and "__TASKFOLDER__" not in script and "homelabmgr-tasks" in script, "bad setup script"
+            open("/tmp/t/win_setup.ps1","w").write(script)
+            for m in ("==> Creating local user updash", "==> Authorizing the dashboard's SSH key", "==> Adding a Match block to sshd_config",
+                      "==> Installing the Windows Update check task (runs every 4 hours)", "==> Restarting OpenSSH Server in a few seconds", "==> Done"):
+                print(m, flush=True); time.sleep(0.2)
+            if acct == "updash": print("==> Removed the old scheduled task updash-status\n==> Removed the old updash user", flush=True)
+            open(f"/tmp/t/winsetup_{host}","w").close(); open(AF, "w").write("homelabmgr"); sys.exit(0)
+        if not os.path.exists(f"/tmp/t/winsetup_{host}"): print("%s@%s: Permission denied (publickey)." % (user, host), file=sys.stderr); sys.exit(255)
+        WT = f"/tmp/t/wtasks_{host}.json"
+        if "homelabmgr-tasks" in script and "task-request.json" in script:      # a change to a scheduled task
+            import re, base64 as b64
+            req = json.loads(b64.b64decode(re.search(r"FromBase64String\('([A-Za-z0-9+/=]+)'\)", script).group(1)))
+            open("/tmp/t/wtask.log", "a").write(json.dumps(req) + "\n")
+            ts = json.load(open(WT)); t = next((x for x in ts if x["name"] == req["name"]), None)
+            if not t or req["path"] != "\\Custom\\": print("HLM-JSON:" + json.dumps({"ok": False, "error": "There's no task in \\Custom\\ by that name"})); sys.exit(0)
+            if req["action"] in ("enable", "disable"): t["enabled"] = req["action"] == "enable"
+            elif req["action"] == "run": t["state"] = "Running"; t["last_run"] = int(time.time())
+            elif req["action"] == "set":
+                tr = t["triggers"][req["trigger"]]
+                if not tr["editable"]: print("HLM-JSON:" + json.dumps({"ok": False, "error": "That schedule is more than a daily or weekly time"})); sys.exit(0)
+                tr.update(kind="weekly" if req["days"] and len(req["days"]) < 7 else "daily", days=req["days"] if req["days"] and len(req["days"]) < 7 else [], time=req["time"])
+            json.dump(ts, open(WT, "w")); print("HLM-JSON:" + json.dumps({"ok": True})); sys.exit(0)
+        assert "homelabmgr-status" in script and "HlmNoRefresh" in script and "updash" not in script.lower()
+        if host.startswith("winbad"):
+            sys.stderr.write('#< CLIXML\r\n<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><S S="Error">ConvertTo-Json : Unexpected token &apos;}&apos;_x000D__x000A_</S><S S="Error">At line:12 char:3_x000D__x000A_</S></Objs>')
+            print("hello"); sys.exit(0)
+        now = int(time.time())
+        d = {"ok": True, "os_family": "windows", "os": "Windows Server 2022 Standard", "kernel": "build 20348.2849", "virt": "vmware", "vmtools": True,
+             "cpu_model": "Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz", "cpus": 4, "load": [0.48, 0, 0], "uptime": 86400*9,
+             "mem": {"total": 8*2**30, "available": 3*2**30, "swap_total": 0, "swap_free": 0},
+             "disks": [{"mount": "C:", "fstype": "NTFS", "size": 80*2**30, "used": 52*2**30, "avail": 28*2**30, "pct": 65.0},
+                       {"mount": "D:", "fstype": "NTFS", "size": 200*2**30, "used": 40*2**30, "avail": 160*2**30, "pct": 20.0}],
+             "ips": ["192.0.2.10"], "failed_units": [], "timezone": "Eastern Standard Time", "ntp_service": "w32time",
+             "ntp_servers": [] if host != "win-dc" else ["time.windows.com"], "ntp_source": "domain" if host != "win-dc" else "configured",
+             "ntp_current": "dc01.example.home", "ntp_synced": True, "dns_servers": ["192.0.2.10", "192.0.2.11"], "dns_iface": "Ethernet0",
+             "packages": [{"name": "2025-11 Cumulative Update for Microsoft server operating system version 21H2 for x64-based Systems", "new": "KB5068787", "old": "", "security": True, "critical": False, "severity": "Critical"},
+                          {"name": "Security Intelligence Update for Microsoft Defender Antivirus", "new": "KB2267602", "old": "", "security": False, "critical": False, "severity": ""}] if host != "win-dc" else [],
+             "total": 2 if host != "win-dc" else 0, "security": 1 if host != "win-dc" else 0, "held": 0, "reboot_required": host == "win-dc",
+             "apt_lists_updated": now - 3600, "last_upgrade": now - 5*86400, "unattended_upgrades": None, "wu_ok": True, "wu_error": None,
+             "agent_ok": True, "agent_version": (10 if os.path.exists(WT) else 9) if acct == "homelabmgr" else 8,
+             **({"task_folder": "\\Custom\\", "sched_tasks": json.load(open(WT))} if os.path.exists(WT) else {}), "docker": {"installed": False}, "is_dc": host == "win-dc", "domain": "example.home"}
+        sys.stdout.buffer.write(b"\xef\xbb\xbf" + json.dumps(d).encode() + b"\r\n"); sys.exit(0)
+    sys.exit(1)
+RB = f"/tmp/t/rebooted_{host}"
+TF = f"/tmp/t/time_{host}.json"
+if os.path.exists(RB) and time.time() - os.path.getmtime(RB) < 12:      # "down" while rebooting
+    print(f"ssh: connect to host {host} port 22: Connection refused", file=sys.stderr); sys.exit(255)
+if "PubkeyAuthentication=no" in a:
+    pw = subprocess.run([os.environ["SSH_ASKPASS"]], capture_output=True, text=True).stdout.strip()
+    if pw != "hunter2": print(f"{user}@{host}: Permission denied (publickey,password).", file=sys.stderr); sys.exit(255)
+    import base64, re
+    m = re.search(r"echo ([A-Za-z0-9+/=]+) \| base64 -d", " ".join(cmd))
+    if not m: sys.exit(subprocess.run(["bash","-c"," ".join(cmd)]).returncode)
+    script = base64.b64decode(m.group(1)).decode()
+    assert "__PUBKEY__" not in script and "/etc/sudoers.d/homelabmgr" in script and "updash" not in script.lower(), "bad linux setup script"
+    open("/tmp/t/linux_setup.sh", "w").write(script)
+    for l in ("==> Creating homelabmgr user", "==> Installing /usr/local/sbin/homelabmgr-upgrade", "==> Installing sudo rule /etc/sudoers.d/homelabmgr"):
+        print(l, flush=True); time.sleep(0.2)
+    if acct == "updash": print("==> Removing the old updash account and helpers (replaced by homelabmgr)", flush=True)
+    print(f"==> Done: {host} is ready for the dashboard"); open(AF, "w").write("homelabmgr"); sys.exit(0)
+if user != acct: print(f"{user}@{host}: Permission denied (publickey).", file=sys.stderr); sys.exit(255)
+if cmd == ["python3","-"]:
+    out = subprocess.run(["python3","-"], capture_output=True, text=True).stdout
+    d = json.loads(out)
+    if os.path.exists(RB): d["uptime"] = int(time.time() - os.path.getmtime(RB))
+    t = json.load(open(TF)) if os.path.exists(TF) else {}
+    d.update(timezone=t.get("timezone","Etc/UTC"), ntp_service="chrony", ntp_servers=t.get("ntp_servers",["ntp.ubuntu.com","1.ntp.ubuntu.com"]),
+             ntp_source="configured", ntp_synced="ntp_servers" in t,
+             dns_servers=t.get("dns_servers",["192.0.2.1","1.1.1.1"]), dns_iface="ens160", dns_current=(t.get("dns_servers") or ["192.0.2.1"])[0], ntp_current=(t.get("ntp_servers") or ["prod-ntp-3.ntp1.ps5.canonical.com"])[0])
+    if not os.path.exists(f"/tmp/t/upgraded_{host}"):
+        d["packages"] = [{"name":"openssl","old":"3.0.13-0ubuntu3.4","new":"3.0.13-0ubuntu3.5","security":True},
+                         {"name":"curl","old":"8.5.0-2ubuntu10.6","new":"8.5.0-2ubuntu10.7","security":False}]
+        d["total"], d["security"] = 2, 1
+    else:
+        d["packages"] = [{"name":"distro-info","old":"1.7build1","new":"1.7ubuntu0.1","security":False,"held":"phased"},
+                         {"name":"python3-distro-info","old":"1.7build1","new":"1.7ubuntu0.1","security":False,"held":"phased"}]
+        d["total"], d["security"], d["held"] = 0, 0, 2
+    d.update(agent_ok=True, agent_version=(7 if os.path.exists(f"/tmp/t/agent7_{host}") else 6) if acct == "homelabmgr" else 5)
+    if "autoupdate" in t: d["autoupdate"] = t["autoupdate"]
+    d["container"] = ""                                              # (this sandbox is a container itself)
+    if os.path.exists(f"/tmp/t/lxc_{host}"):                         # a test can make a VM a Proxmox LXC container
+        d.update(container="lxc", virt="lxc", ntp_service="host", ntp_servers=[], ntp_source="host", ntp_current=None, ntp_synced=False)
+        print(json.dumps(d)); sys.exit(0)
+    if host in ("pirate.lan", "chromebox.lan"): d["virt"] = "none"   # bare metal in the tests
+    else: d["virt"] = "vmware"; d["vmtools"] = True
+    print(json.dumps(d)); sys.exit(0)
+if cmd[:2] == ["sudo","-n"] and len(cmd) > 2 and cmd[2].startswith("/usr/local/sbin/") and not cmd[2].startswith(f"/usr/local/sbin/{acct}-"):
+    print("sudo: a password is required", file=sys.stderr); sys.exit(1)
+if cmd[:3] == ["sudo","-n",f"/usr/local/sbin/{acct}-config"]:
+    val = sys.stdin.read().strip(); t = json.load(open(TF)) if os.path.exists(TF) else {}
+    if cmd[3] == "autoupdate":
+        w = val.split()
+        if w == ["off"]: t["autoupdate"] = {"on": False, **({"last": t["autoupdate"]["last"]} if t.get("autoupdate", {}).get("last") else {})}; print("==> Automatic updates are off")
+        else:
+            _, days, tm, mode, rb = w
+            t["autoupdate"] = {"on": True, "days": days, "time": tm, "mode": mode, "reboot": rb == "reboot", "next": int(time.time()) + 86400,
+                               "last": {"start": int(time.time()) - 2 * 86400, "end": int(time.time()) - 2 * 86400 + 95, "rc": 0, "mode": mode, "upgraded": 4, "reboot": False}}
+            print(f"$ systemctl enable --now homelabmgr-autoupdate.timer\n==> Automatic updates: {days} {tm} ({mode})")
+    elif cmd[3] == "timezone": t["timezone"] = val; print(f"$ timedatectl set-timezone {val}\n==> Timezone is now {val}")
+    elif cmd[3] == "dns":
+        t["dns_servers"] = val.split(); print(f"==> ens160: DNS set to {val} in /etc/systemd/network/10-netplan-ens160.network.d/50-updash-dns.conf\n$ resolvectl dns ens160 {val}\n==> Now: Link 2 (ens160): {val}")
+    else: t["ntp_servers"] = val.split(); print(f"==> Using chrony; setting NTP server(s): {val}\n$ systemctl restart chrony\n==> Clock is synchronized")
+    json.dump(t, open(TF, "w")); sys.exit(0)
+if cmd[:3] == ["sudo","-n",f"/usr/local/sbin/{acct}-upgrade"]:
+    act = cmd[3]; P = lambda s, d=0.6: (print(s, flush=True), time.sleep(d))
+    if host.startswith("fail"):
+        P("==> apt-get update"); P("Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease")
+        P("E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 1234 (unattended-upgr)", 0); sys.exit(100)
+    if act in ("upgrade","upgrade-reboot","refresh"):
+        P("==> apt-get update"); P("Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease"); P("Reading package lists...")
+    if act in ("upgrade","upgrade-reboot"):
+        P("\n==> apt-get dist-upgrade"); P("Calculating upgrade..."); P("3 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.")
+        for p in ("openssl","curl","linux-image-6.8.0-88-generic"): P(f"Setting up {p} ...", 1.0)
+        P("\n==> apt-get autoremove"); P("0 upgraded, 0 newly installed, 2 to remove and 0 not upgraded."); P("Removing libfwupd2 ...")
+        open(f"/tmp/t/upgraded_{host}","w").close()
+    if act in ("upgrade-reboot","reboot"):
+        P("==> Rebooting in 10 seconds", 0); open(RB,"w").close()
+    sys.exit(0)
+sys.exit(subprocess.run(cmd).returncode)

@@ -1,0 +1,21 @@
+import sys, os, time, json; sys.path.insert(0,'/tmp/t'); from apic import call
+P = lambda r: print(json.dumps(r)[:400])
+print("state"); P(call('/api/autobackup'))
+print("enable w/o pass"); P(call('/api/autobackup/save', {"enabled": True, "path": "\\\\nas.lan\\backups\\homelab\\nginx", "username": "backup"}))
+print("bad path"); P(call('/api/autobackup/test', {"path": "nas.lan", "username": "backup", "password": "pw"}))
+print("wrong pw"); P(call('/api/autobackup/test', {"path": "//nas.lan/backups/homelab", "username": "backup", "password": "nope"}))
+print("no share"); P(call('/api/autobackup/test', {"path": "//nas.lan/nothere", "username": "backup", "password": "pw"}))
+print("down"); P(call('/api/autobackup/test', {"path": "//down.lan/backups", "username": "backup", "password": "pw"}))
+print("test ok"); P(call('/api/autobackup/test', {"path": "smb://nas.lan/backups/homelab/nginx", "username": "backup", "password": "pw"}))
+print("save"); P(call('/api/autobackup/save', {"enabled": True, "path": "//nas.lan/backups/homelab/nginx", "username": "backup", "password": "pw", "passphrase": "correct horse battery", "keep": 3, "at": "03:15"}))
+print("test w saved pw"); P(call('/api/autobackup/test', {"path": "//nas.lan/backups/homelab/nginx", "username": "backup"}))
+for i in range(5):
+    # fake older files so names differ (one per minute)
+    P(call('/api/autobackup/run', {})); time.sleep(2.5)
+    os.rename(max(f"/tmp/smbshare/backups/homelab/nginx/{f}" for f in os.listdir("/tmp/smbshare/backups/homelab/nginx")),
+              f"/tmp/smbshare/backups/homelab/nginx/homelabmgr-backup-2026-12-0{i+1}-0315.bin")
+P(call('/api/autobackup/run', {})); time.sleep(2.5)
+print(sorted(os.listdir("/tmp/smbshare/backups/homelab/nginx")))
+r = call('/api/autobackup'); P(r)
+print("secrets leaked?", any(x in json.dumps(r) for x in ("correct horse battery", '"pw"')))
+print("conf mode", oct(os.stat("/tmp/t/state/autobackup.json").st_mode & 0o777))

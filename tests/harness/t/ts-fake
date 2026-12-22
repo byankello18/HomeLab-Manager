@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+import json, os, sys, time
+S = "/tmp/t/ts.state"
+st = open(S).read().strip() if os.path.exists(S) else "logged_out"
+a = sys.argv[1:]
+if a[:1] == ["status"]:
+    me = {"HostName": "homelab", "DNSName": "homelab.tail1234.ts.net.", "TailscaleIPs": ["100.101.102.103", "fd7a:115c:a1e0::1"], "Online": True,
+          "KeyExpiry": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 9 * 86400)), "PrimaryRoutes": ["192.0.2.0/24"] if os.path.exists("/tmp/t/ts.approved") else []}
+    print(json.dumps({"Version": "1.90.6-t1234", "BackendState": {"running": "Running", "logged_out": "NeedsLogin", "stopped": "Stopped"}[st],
+                      "Self": me if st == "running" else {}, "CurrentTailnet": {"Name": "user@example.com", "MagicDNSSuffix": "tail1234.ts.net"} if st == "running" else None}))
+elif a[:1] == ["up"]:
+    open("/tmp/t/ts.uplog", "a").write(" ".join(a) + "\n")
+    if st == "running": sys.exit(0)
+    if st == "stopped" and os.path.exists("/tmp/t/ts.loggedin"):
+        open(S, "w").write("running"); sys.exit(0)
+    print("\nTo authenticate, visit:\n\n\thttps://login.tailscale.com/a/1a2b3c4d5e6f7\n", flush=True)
+    for _ in range(600):
+        if os.path.exists("/tmp/t/ts.login"):
+            os.remove("/tmp/t/ts.login"); open("/tmp/t/ts.loggedin", "w").write("1"); open(S, "w").write("running"); print("Success."); sys.exit(0)
+        time.sleep(0.5)
+    sys.exit(1)
+elif a[:1] == ["down"]:
+    open(S, "w").write("stopped")
+elif a[:1] == ["logout"]:
+    open(S, "w").write("logged_out")
+    try: os.remove("/tmp/t/ts.loggedin")
+    except OSError: pass

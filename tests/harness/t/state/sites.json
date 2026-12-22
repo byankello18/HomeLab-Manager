@@ -1,0 +1,12 @@
+[
+ {
+  "id": "9995921f45a8",
+  "name": "unifi.other.lan",
+  "host": "localhost",
+  "port": 18443,
+  "https": true,
+  "enabled": false,
+  "lan_only": true,
+  "added": 1795457921
+ }
+]

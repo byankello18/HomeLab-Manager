@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+import sys, json
+a = sys.argv[1:]
+open("/tmp/t/docker.log","a").write(" ".join(a)+"\n")
+def C(name, img, iid, tag_iid, digests, labels=None, state="running", health=None):
+    return {"Id": name*3+"0123456789abcdef", "Name": "/"+name, "Image": iid, "RestartCount": 0,
+      "Config": {"Image": img, "Labels": labels or {}},
+      "State": {"Status": state, "StartedAt": "2026-11-10T10:00:00Z", **({"Health":{"Status":health}} if health else {})},
+      "NetworkSettings": {"Ports": {"80/tcp":[{"HostIp":"0.0.0.0","HostPort":"8080"}]}}, "_tag": tag_iid, "_dig": digests}
+comp = {"com.docker.compose.project":"npm","com.docker.compose.service":"app",
+        "com.docker.compose.project.working_dir":"/tmp/t/npm","com.docker.compose.project.config_files":"/tmp/t/npm/docker-compose.yml"}
+CS = [C("npm-app","jc21/nginx-proxy-manager:latest","sha256:aaa","sha256:aaa",["jc21/nginx-proxy-manager@sha256:OLD"],comp),
+      C("portainer","portainer/portainer-ce:latest","sha256:bbb","sha256:bbb",["portainer/portainer-ce@sha256:CURRENT"]),
+      C("homepage","ghcr.io/gethomepage/homepage:latest","sha256:ccc1","sha256:ccc2",["ghcr.io/gethomepage/homepage@sha256:HP"]),
+      C("myapp","myapp:dev","sha256:ddd","sha256:ddd",[], state="exited"),
+      C("db","postgres:16","sha256:eee","sha256:eee",["postgres@sha256:PG"], health="unhealthy")]
+if a[:1]==["info"]: print("27.3.1")
+elif a[:1]==["version"]: print("27.3.1")
+elif a[:2]==["ps","-aq"]: print("\n".join(c["Id"] for c in CS))
+elif a[:1]==["inspect"]: print(json.dumps([c for c in CS if c["Id"] in a[1:]]))
+elif a[:2]==["image","inspect"]:
+    c=[c for c in CS if c["Config"]["Image"]==a[2]][0]; print(json.dumps([{"Id":c["_tag"],"RepoDigests":c["_dig"],"Created":"x"}]))
+elif a[:2]==["system","df"]: print(json.dumps({"Type":"Images","TotalCount":"5","Size":"1.2GB","Reclaimable":"300MB"}))
+elif a[:2]==["compose","version"]: print("Docker Compose version v2.29.7")
+elif a[:1]==["compose"]: print("[compose] "+" ".join(a[1:]))
+elif a[:1]==["pull"]: print("latest: Pulling from "+a[1]+"\nStatus: Downloaded newer image")
+elif a[:1]==["restart"]: print(a[1])
+elif a[:2]==["image","prune"]: print("Total reclaimed space: 0B")
+else: sys.exit("fake docker: unhandled "+str(a))

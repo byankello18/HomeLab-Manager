@@ -1,0 +1,38 @@
+import urllib.request, json, http.cookiejar
+def client():
+    op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    def req(path, body=None):
+        r = urllib.request.Request("http://127.0.0.1:8088" + path, data=json.dumps(body).encode() if body is not None else None,
+            method="POST" if body is not None else "GET", headers={"Content-Type": "application/json", "X-Homelabmgr": "1", "X-Real-IP": "1.2.3.%d" % (id(op) % 250)})
+        try:
+            with op.open(r) as f: return f.status, json.loads(f.read() or b"{}")
+        except urllib.error.HTTPError as e: return e.code, json.loads(e.read() or b"{}")
+    return req
+A = client(); print("admin login:", A("/api/login", {"username": "admin", "password": "correct horse"})[0])
+s, u = A("/api/users"); print("me:", u["me"], "super:", u["super"], [(x["name"], x["super"]) for x in u["users"]])
+print("create bob:", A("/api/users/create", {"username": "bob", "password": "bobpassword1"})[0])
+print("create dup:", A("/api/users/create", {"username": "bob", "password": "bobpassword1"}))
+print("short pw:", A("/api/users/create", {"username": "amy", "password": "short"}))
+print("bad name:", A("/api/users/create", {"username": "a b", "password": "longenough1"}))
+B = client(); print("bob login:", B("/api/login", {"username": "bob", "password": "bobpassword1"})[0])
+s, u = B("/api/users"); print("bob super:", u["super"])
+print("bob create:", B("/api/users/create", {"username": "eve", "password": "evepassword"}))
+print("bob reset admin:", B("/api/users/password", {"username": "admin", "password": "hacked12345"}))
+print("bob own wrong current:", B("/api/users/password", {"current": "nope", "password": "newbobpass1"}))
+print("bob own:", B("/api/users/password", {"current": "bobpassword1", "password": "newbobpass1"})[0])
+print("bob still signed in:", B("/api/me")[1])
+print("bob job by:", B("/api/action", {"host": "jf.lan", "action": "refresh"})[0])
+import time; time.sleep(3)
+print("job by:", A("/api/jobs")[1]["jobs"][0].get("by"))
+print("admin resets bob:", A("/api/users/password", {"username": "bob", "password": "resetbob123"})[0])
+print("bob after reset:", B("/api/me")[1])
+print("remove last super:", A("/api/users/super", {"username": "admin", "super": False}))
+print("make bob super:", A("/api/users/super", {"username": "bob", "super": True})[0])
+print("delete self:", A("/api/users/delete", {"username": "admin"}))
+print("demote admin ok now:", A("/api/users/super", {"username": "admin", "super": False})[0])
+s, u = A("/api/users"); print("admin super now:", u["super"])
+print("admin can't add now:", A("/api/users/create", {"username": "x1", "password": "longenough1"})[0])
+B2 = client(); B2("/api/login", {"username": "bob", "password": "resetbob123"})
+print("bob restores admin:", B2("/api/users/super", {"username": "admin", "super": True})[0], "| deletes nobody:", B2("/api/users/delete", {"username": "ghost"}))
+print("bob deletes himself?:", B2("/api/users/delete", {"username": "bob"}))
+print("admin deletes bob:", A("/api/users/delete", {"username": "bob"})[0], "| bob session:", B2("/api/me")[1])

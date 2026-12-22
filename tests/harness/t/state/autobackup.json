@@ -1,0 +1,1 @@
+{"enabled": true, "path": "//nas.lan/backups/homelab/nginx", "username": "backup", "password": "pw", "domain": "", "passphrase": "correct horse battery", "every": "daily", "day": 6, "at": "03:15", "keep": 3}

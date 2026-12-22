@@ -1,0 +1,22 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    pg=b.new_page(viewport={"width":1400,"height":900}); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
+    pg.goto("http://127.0.0.1:8099/"); pg.wait_for_timeout(800)
+    pg.fill("#l-user","admin"); pg.fill("#l-pass","correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(2000)
+    pg.screenshot(path="/tmp/t/os-cards.png", clip={"x":0,"y":0,"width":1400,"height":520})
+    # save a windows credential via settings
+    pg.click("#settings-btn") if pg.locator("#settings-btn").count() else pg.get_by_text("Default settings").first.click()
+    pg.wait_for_timeout(500)
+    pg.locator('input[name="c-os"][value="windows"]').check(force=True)
+    pg.fill("#c-name","Domain admin"); pg.fill("#c-domain","HOMELAB"); pg.fill("#c-user","labadmin"); pg.fill("#c-pass","hunter2")
+    pg.click("#c-add"); pg.wait_for_timeout(600)
+    pg.locator("#c-list").scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+    pg.locator("#c-list").screenshot(path="/tmp/t/os-creds.png")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    pg.get_by_text("Add VM").first.click(); pg.wait_for_timeout(600)
+    pg.locator('input[name="f-os"][value="windows"]').check(force=True); pg.wait_for_timeout(200)
+    pg.locator("#add-modal .modal-box").screenshot(path="/tmp/t/os-add-win.png")
+    print("cred options:", pg.locator("#f-cred option").all_inner_texts())
+    pg.fill("#f-host","win02.example.home"); pg.click("#f-submit"); pg.wait_for_timeout(1000)
+    print("errors:", errs); b.close()

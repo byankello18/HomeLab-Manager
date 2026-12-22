@@ -1,0 +1,3 @@
+# Managed by updash (Default settings)
+server 192.0.2.5 iburst
+server 192.0.2.6 iburst

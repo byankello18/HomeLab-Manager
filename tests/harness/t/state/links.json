@@ -1,0 +1,116 @@
+{
+ "layout": "icons",
+ "status": true,
+ "new_tab": true,
+ "groups": [
+  {
+   "id": "58a0d8b28c6f",
+   "name": "Infrastructure"
+  },
+  {
+   "id": "6602564237ee",
+   "name": "Media"
+  }
+ ],
+ "links": [
+  {
+   "id": "89d75fae5004",
+   "name": "Media",
+   "url": "http://127.0.0.1:8099",
+   "glyph": "globe",
+   "color": "#eef1f5",
+   "group": "",
+   "pinned": false
+  },
+  {
+   "id": "eb1a4e0fb15b",
+   "name": "Photos",
+   "url": "http://photos.example.lan",
+   "glyph": "photo",
+   "color": "#d6a336",
+   "group": "6602564237ee",
+   "pinned": false
+  },
+  {
+   "id": "3ad64c1b07ad",
+   "name": "Music",
+   "url": "http://music.example.lan",
+   "glyph": "music",
+   "color": "#d9475b",
+   "group": "6602564237ee",
+   "pinned": false
+  },
+  {
+   "id": "dce39934785f",
+   "name": "Router",
+   "url": "http://192.168.1.1",
+   "glyph": "network",
+   "color": "#2aa3b8",
+   "group": "",
+   "pinned": false
+  },
+  {
+   "id": "b261100b78c5",
+   "name": "Firewall",
+   "url": "https://192.168.1.2",
+   "glyph": "shield",
+   "color": "#e0703a",
+   "group": "",
+   "pinned": false
+  },
+  {
+   "id": "b38897aeac12",
+   "name": "DNS",
+   "url": "http://dns.example.lan",
+   "glyph": "globe",
+   "color": "#2aa3b8",
+   "group": "",
+   "pinned": false
+  },
+  {
+   "id": "12def56a1444",
+   "name": "Wiki",
+   "url": "http://wiki.example.lan",
+   "glyph": "book",
+   "color": "#c4527f",
+   "group": "",
+   "pinned": false
+  },
+  {
+   "id": "5d2fad64f6b0",
+   "name": "Hypervisor",
+   "url": "https://esx.example.lan",
+   "glyph": "server",
+   "color": "#3a7bd5",
+   "group": "58a0d8b28c6f",
+   "pinned": true
+  },
+  {
+   "id": "8209c61222f9",
+   "name": "NAS",
+   "url": "http://nas.example.lan",
+   "glyph": "storage",
+   "color": "#3a7bd5",
+   "group": "58a0d8b28c6f",
+   "pinned": true
+  },
+  {
+   "id": "16ee38b33a6f",
+   "name": "Passwords",
+   "url": "http://127.0.0.1:9",
+   "glyph": "lock",
+   "color": "#e0703a",
+   "group": "58a0d8b28c6f",
+   "pinned": false
+  },
+  {
+   "id": "53ed982a457c",
+   "name": "Home Automation",
+   "url": "http://home.example.lan:8123",
+   "glyph": "home",
+   "color": "#3fb68b",
+   "group": "",
+   "pinned": false
+  }
+ ]
+}

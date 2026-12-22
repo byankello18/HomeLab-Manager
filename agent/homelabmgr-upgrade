@@ -1,0 +1,80 @@
+#!/bin/bash
+# /usr/local/sbin/homelabmgr-upgrade  (root:root, mode 0755) on each VM.
+# The homelabmgr user may run ONLY this, via sudo, with one of the fixed
+# arguments below (see /etc/sudoers.d/homelabmgr).
+set -o pipefail
+export DEBIAN_FRONTEND=noninteractive
+export NEEDRESTART_MODE=a   # restart affected services without prompting
+# Wait for unattended-upgrades instead of failing on the dpkg lock;
+# keep your existing config files when a package ships a new one.
+APT=(apt-get -o DPkg::Lock::Timeout=600
+     -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+
+refresh() {
+  echo "==> apt-get update"
+  "${APT[@]}" update
+}
+
+upgrade() {
+  refresh || return 1
+  echo; echo "==> apt-get dist-upgrade"
+  "${APT[@]}" -y dist-upgrade || return 1
+  echo; echo "==> apt-get autoremove"
+  "${APT[@]}" -y autoremove --purge
+  "${APT[@]}" -y autoclean >/dev/null
+  if [ -f /var/run/reboot-required ]; then
+    echo; echo "==> Reboot required for: $(tr '\n' ' ' < /var/run/reboot-required.pkgs 2>/dev/null)"
+  fi
+}
+
+# Security updates only: the upgradable packages from a -security pocket (and what they need).
+upgrade_security() {
+  refresh || return 1
+  pkgs=$(apt list --upgradable 2>/dev/null | awk -F/ '/-security/ {print $1}' | sort -u)
+  echo; echo "==> Security updates: ${pkgs:-none}"
+  [ -n "$pkgs" ] || return 0
+  # shellcheck disable=SC2086
+  "${APT[@]}" -y install --only-upgrade $pkgs || return 1
+  "${APT[@]}" -y autoclean >/dev/null
+}
+
+# The scheduled run (homelabmgr-autoupdate.timer, set up from the dashboard): settings from
+# /etc/homelabmgr/autoupdate.conf, log in /var/log/homelabmgr-autoupdate.log, and the result in
+# /var/lib/homelabmgr/autoupdate-last.json for the dashboard to show.
+auto() {
+  MODE=all; REBOOT=no
+  # shellcheck disable=SC1091
+  [ -f /etc/homelabmgr/autoupdate.conf ] && . /etc/homelabmgr/autoupdate.conf
+  mkdir -p /var/lib/homelabmgr
+  start=$(date +%s)
+  log=/var/log/homelabmgr-autoupdate.log
+  { echo "### Scheduled update ($MODE) — $(date '+%Y-%m-%d %H:%M:%S')"
+    if [ "$MODE" = security ]; then upgrade_security; else upgrade; fi
+  } > "$log" 2>&1
+  rc=$?
+  n=$(grep -oE '^[0-9]+ upgraded' "$log" | tail -1 | grep -oE '^[0-9]+')
+  rebooting=false
+  if [ $rc -eq 0 ] && [ "$REBOOT" = yes ] && [ -f /var/run/reboot-required ]; then rebooting=true; fi
+  printf '{"start":%s,"end":%s,"rc":%s,"mode":"%s","upgraded":%s,"reboot":%s}\n' \
+    "$start" "$(date +%s)" "$rc" "$MODE" "${n:-0}" "$rebooting" > /var/lib/homelabmgr/autoupdate-last.json
+  chmod 644 /var/lib/homelabmgr/autoupdate-last.json "$log"
+  if $rebooting; then echo "==> Rebooting (an update needs it)" >> "$log"; systemctl reboot; fi
+  return $rc
+}
+
+schedule_reboot() {
+  echo "==> Rebooting in 10 seconds"
+  # detached, so this SSH session can exit cleanly first
+  systemd-run --quiet --on-active=10 /bin/systemctl reboot
+}
+
+case "$1" in
+  refresh)        refresh ;;
+  upgrade)        upgrade ;;
+  upgrade-reboot) upgrade || exit 1
+                  if [ -f /var/run/reboot-required ]; then schedule_reboot
+                  else echo; echo "==> No reboot needed"; fi ;;
+  reboot)         schedule_reboot ;;
+  auto)           auto ;;
+  *) echo "usage: $0 {refresh|upgrade|upgrade-reboot|reboot|auto}" >&2; exit 2 ;;
+esac

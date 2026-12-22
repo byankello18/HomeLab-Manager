@@ -1,0 +1,1 @@
+{"enabled_at": 1796496334, "running": false, "started": 1796669203, "by": "hand", "last": {"ok": false, "error": "The share's username or password isn't right", "at": 1796669204, "by": "hand"}, "last_ok": {"ok": true, "file": "homelabmgr-backup-2026-12-07-1345.bin", "size": 27376, "kept": 3, "deleted": 0, "at": 1796669135, "by": "schedule"}, "last_sched": 1796669134}

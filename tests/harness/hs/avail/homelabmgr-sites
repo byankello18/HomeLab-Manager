@@ -1,0 +1,5 @@
+# HomeLab Manager: the sites on its Sites tab. Written by /opt/homelabmgr/nginxsite.py;
+# change them on the Sites tab (edits here are overwritten).
+
+# websockets: pass the browser's Upgrade request on, keep-alive otherwise
+map $http_upgrade $homelabmgr_connection { default upgrade; '' close; }

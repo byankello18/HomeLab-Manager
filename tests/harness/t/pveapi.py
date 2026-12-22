@@ -1,0 +1,23 @@
+exec(open("/tmp/t/mailapi.py").read().split("\ndef sess")[0])
+src = open("/tmp/t/mailapi.py").read(); i = src.index("def sess"); j = src.index("return api", i) + len("return api"); exec(src[i:j])
+import json, sys
+a = sess("admin", "correct horse")
+TOK, SEC = "homelabmgr@pve!dashboard", "11111111-2222-3333-4444-555555555555"
+for c in a("/api/proxmox/config").get("servers", []):
+    a("/api/proxmox/remove", {"id": c["id"]})
+print("bad address:", a("/api/proxmox/test", {"url": "pve1/x", "token_id": TOK, "secret": SEC}))
+print("bad token id:", a("/api/proxmox/test", {"url": "https://127.0.0.1:8006", "token_id": "root", "secret": SEC}))
+print("wrong secret:", a("/api/proxmox/test", {"url": "https://127.0.0.1:8006", "token_id": TOK, "secret": "99999999-2222-3333-4444-555555555555"}))
+print("test:", a("/api/proxmox/test", {"url": "127.0.0.1:8006", "token_id": TOK, "secret": SEC}))
+print("save cluster:", a("/api/proxmox/save", {"url": "https://127.0.0.1:8006", "token_id": TOK, "secret": SEC}).get("server"))
+print("save solo:", a("/api/proxmox/save", {"url": "https://127.0.0.1:8007", "token_id": TOK, "secret": SEC, "label": "Garage"}).get("server", {}).get("id"))
+print("same cluster again:", a("/api/proxmox/save", {"url": "https://localhost:8006", "token_id": TOK, "secret": SEC}).get("server", {}).get("id"))
+cfg = a("/api/proxmox/config"); print("config has secret?", "1111" in json.dumps(cfg), [c["url"] for c in cfg["servers"]])
+moved = a("/api/proxmox/save", {"id": cfg["servers"][0]["id"], "url": "https://127.0.0.1:8007", "token_id": TOK, "secret": ""}); print("moved, no secret:", moved)
+st = a("/api/proxmox/recheck", {})
+print("state:", [(s["id"], s.get("name"), s.get("ok"), s.get("cluster"), s.get("duplicate"), len(s.get("guests") or [])) for s in st["servers"]])
+v = sess("viewer", "viewer pass word")
+print("viewer reads:", len(v("/api/proxmox").get("servers", [])), "viewer save:", v("/api/proxmox/save", {"url": "https://127.0.0.1:8006", "token_id": TOK, "secret": SEC}), "viewer recheck ok:", "servers" in v("/api/proxmox/recheck", {}))
+print("secret anywhere?", SEC in json.dumps([a("/api/proxmox"), v("/api/proxmox"), a("/api/proxmox/config")]))
+cfg = a("/api/proxmox/config")
+a("/api/proxmox/remove", {"id": [c for c in cfg["servers"] if "localhost" in c["url"]][0]["id"]})

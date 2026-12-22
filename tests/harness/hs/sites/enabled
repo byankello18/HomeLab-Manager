@@ -1,0 +1,60 @@
+# updash dashboard. Written by /opt/updash/nginxsite.py from /etc/updash.conf;
+# change the address or HTTPS from the dashboard's Settings, or edit /etc/updash.conf
+# and run: sudo python3 /opt/updash/nginxsite.py apply
+server {
+    listen 80;
+    server_name linuxdash.example.home dash.other.lan;
+    allow 192.0.2.0/24;
+    deny all;
+    root /tmp/hs/web;
+    # the CA certificate stays reachable over plain HTTP, so it can be fetched before it's trusted
+    location = /updash-ca.crt { default_type application/x-x509-ca-cert; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    server_name linuxdash.example.home dash.other.lan;
+    ssl_certificate /tmp/hs/tls/dashboard.crt;
+    ssl_certificate_key /tmp/hs/tls/dashboard.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:updash:1m;
+
+    root /tmp/hs/web;
+    index index.html;
+
+    # LAN only. Sign-in happens on the page itself; the API checks it.
+    allow 192.0.2.0/24;
+    deny all;
+
+    location = /status.json { deny all; }   # served via /api/status after sign-in
+    location = /updash-ca.crt { default_type application/x-x509-ca-cert; }
+
+    location = /api/upgrade {          # new dashboard versions are uploaded here
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        client_max_body_size 30m;
+    }
+
+    location = /api/restore {         # backup files are uploaded here
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 4m;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        client_max_body_size 16k;
+    }
+
+    location ~ /\. { deny all; }   # lock and temp files
+}

@@ -1,0 +1,1 @@
+{"timezone": "Etc/UTC", "ntp_servers": ["192.0.2.5"], "dns_servers": ["1.1.1.1"], "autoupdate": {"on": true, "days": "Mon,Thu", "time": "03:30", "mode": "security", "reboot": true, "next": 1796743909, "last": {"start": 1796484709, "end": 1796484804, "rc": 0, "mode": "security", "upgraded": 4, "reboot": false}}}

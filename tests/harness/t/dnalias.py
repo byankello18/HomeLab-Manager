@@ -1,0 +1,21 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    pg = b.new_page(viewport={"width": 1400, "height": 800}); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("http://127.0.0.1:8099/"); pg.wait_for_timeout(600)
+    pg.fill("#l-user", "admin"); pg.fill("#l-pass", "correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(1200)
+    pg.goto("http://127.0.0.1:8099/#dns"); pg.wait_for_timeout(2500)
+    print("tabs:", [t.replace("\n", " ") for t in pg.locator("#dn-tabs button").all_inner_texts()])
+    pg.click('[data-dn-view="aliases"]'); pg.wait_for_timeout(400)
+    pg.screenshot(path="/tmp/t/dn-bar.png", clip={"x":0,"y":80,"width":1400,"height":200})
+    print("alias rows:", pg.locator(".dn-table tbody tr").count())
+    pg.screenshot(path="/tmp/t/dn-aliases.png")
+    pg.click("[data-dn-new-alias]"); pg.wait_for_timeout(300)
+    print("modal type:", pg.locator("input[name=dr-type]:checked").get_attribute("value"), "| target visible:", pg.locator("#dr-target").is_visible())
+    pg.locator("#dn-rec-modal [data-close]").click()
+    pg.locator("tr.dn-row", has_text="Sites tab").first.click(); pg.wait_for_timeout(300); print("site alias modal:", pg.locator("#dr-where").inner_text())
+    pg.locator("#dn-rec-modal [data-close]").click()
+    pg.goto("http://127.0.0.1:8099/#sites"); pg.wait_for_timeout(2500)
+    print("sites hint:", [t for t in pg.locator(".st-dns").all_inner_texts()])
+    print("errors:", errs); b.close()

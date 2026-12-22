@@ -1,0 +1,177 @@
+✗ 1 update available (1 security)   <servers:15 [SUMMARY]>
+  192.0.2.0/24 Default   <dns [H3]>
+✗ 2 packages to update (1 security)   <dns [SUMMARY], monitoring [SUMMARY], monitoring:18 [SUMMARY], monitoring:19 [SUM>
+✗ 5 more problems your rules don't alert on   <monitoring [SUMMARY], monitoring:18 [SUMMARY]>
+✗ About & updates   <openAbout() [STRONG]>
+  Add a VM   <openAdd && openAdd() [STRONG]>
+  Address   <dns [TH]>
+✗ Alert rules   <monitoring [B], monitoring:18 [B], monitoring:19 [B], monitoring:20 [B], monitor>
+✗ Alert rules8 of 9 on   <monitoring [sv-u-h], monitoring:18 [sv-u-h], monitoring:19 [sv-u-h], monitoring:>
+✗ Alert ruleswhat sends an alert, from what the Servers tab already watches   <monitoring:19 [sv-vhead]>
+  Alerts   <monitoring [mo-tl], monitoring [sv-head], monitoring:18 [mo-tl], monitoring:18 [>
+  Appearance   <settings:0 [BUTTON], settings:1 [on], settings:10 [BUTTON], settings:2 [BUTTON],>
+  Backup   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [BUTT>
+  Backup NAS   <openAbout() [B], openAdd && openAdd() [B], servers [B], servers:0 [B], servers:1>
+  Backup NASTrueNAS   <servers:7 [sv-vhead]>
+✗ Backup NASTrueNASCouldn't reach 127.0.0.1: Connection refused   <openAbout() [sv-u-h], openAdd && openAdd() [sv-u-h], servers [sv-u-h], servers:0>
+  Backups   <servers [sv-cat-h], servers:0 [sv-cat-h]>
+✗ Before you add it: turn on OpenSSH Server   <dns [SUMMARY], home [SUMMARY], monitoring [SUMMARY], monitoring:18 [SUMMARY], mo>
+  CPU 10%   <servers:2 [chart-head], servers:4 [chart-head]>
+✗ CPU 11% · peak 31%as seen by ESXi   <servers:15 [chart-head]>
+✗ CPU 12% · peak 32%as seen by ESXi   <servers:12 [chart-head]>
+  CPU 16%   <servers:5 [chart-head]>
+✗ CPU 16% · peak 31%as seen by ESXi   <servers:13 [chart-head], servers:14 [chart-head]>
+  CPU 18%   <servers:2 [chart-head], servers:3 [chart-head]>
+✗ CPU 24% · peak 31%as seen by ESXi   <servers:9 [chart-head]>
+✗ CPU 28% · peak 32%as seen by ESXi   <servers:11 [chart-head]>
+✗ CPU as seen by ESXi   <servers:10 [chart-head], servers:16 [chart-head]>
+✗ CPU as seen by the OS   <openAbout() [chart-head], openAdd && openAdd() [chart-head], servers:17 [chart-h>
+✗ Check intervals   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [BUTT>
+  Checks   <monitoring:21 [tn-h mo-ck-h]>
+✗ Clean temp files   <servers:15 [sch-t-h]>
+  Compute   <servers [sv-cat-h], servers:0 [sv-cat-h]>
+✗ Connected devices   <monitoring [B], monitoring:18 [B], monitoring:19 [B], monitoring:20 [B], monitor>
+✗ Connected devices1 device   <monitoring [sv-u-h], monitoring:18 [sv-u-h], monitoring:19 [sv-u-h], monitoring:>
+✗ Connected devicesphones and browsers that get alerts, through Web Push   <monitoring:20 [sv-vhead]>
+  DNS   <dns [on], home [BUTTON], monitoring [BUTTON], monitoring:18 [BUTTON], monitoring>
+✗ DNS zones and networks   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [BUTT>
+  Daily Backup   <servers:8 [vb-job-h]>
+✗ Dashboard2 updates   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+  Delivery   <monitoring [mo-tl], monitoring:18 [mo-tl]>
+  Device (UniFi)   <dns [dev]>
+  Docker   <openAbout() [H2], openAbout() [section-head], openAdd && openAdd() [H2], openAdd>
+✗ ESXi logins   <monitoring:21 [H3]>
+✗ For the shutdown plan (Monitoring tab): what the account also needs   <dns [SUMMARY], home [SUMMARY], monitoring [SUMMARY], monitoring:18 [SUMMARY], mo>
+  General   <settings:0 [snav-title], settings:1 [snav-title], settings:10 [snav-title], sett>
+  Health Dashboard   <openAbout() [B], openAdd && openAdd() [B], servers [B], servers:0 [B], servers:1>
+✗ Health Dashboard8 serious   <openAbout() [sv-u-h], openAdd && openAdd() [sv-u-h], servers [sv-u-h], servers:0>
+  History   <monitoring [B], monitoring [sv-u-h], monitoring:18 [B], monitoring:18 [sv-u-h], >
+✗ Historyalerts sent (90 days) and shutdown plan runs   <monitoring:22 [sv-vhead]>
+  Home   <dns [BUTTON], home [on], monitoring [BUTTON], monitoring:18 [BUTTON], monitoring>
+✗ Home Assistant Other 5.x or later Linux (64-bit) · on esx-b · up 9d 0h CPU 4%   <servers:11 [card-head]>
+✗ Home AssistantVMware Tools not running   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+✗ Home page   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [BUTT>
+  HomeLab Manager   <dns [H1], home [H1], monitoring [H1], monitoring:18 [H1], monitoring:19 [H1], mo>
+✗ How it works   <monitoring:21 [tn-h]>
+  Infrastructure   <openAbout() [sv-head], openAdd && openAdd() [sv-head], servers [sv-head], server>
+  Install Windows Updates   <servers:15 [sch-t-h]>
+✗ Install from a file instead   <openAbout() [SUMMARY], openAdd && openAdd() [SUMMARY]>
+  Integrations   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [BUTT>
+✗ JellyfinOS jf.lan Ubuntu 24.04.5 LTS · Intel(R) Xeon(R) Processor @ 2.30GHz   <servers:12 [card-head]>
+  Jellyfindisk 93%   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+  Jobs · 3   <servers:8 [tn-h]>
+✗ Last 24 hours Average418 WPeak418 W 1:42 PMLow418 WEnergy0.9 kWh   <servers:1 [ups-big-head]>
+✗ Last dry run · Dec 7, 11:06 AM   <monitoring:21 [tn-h]>
+  Cluster-1   <openAbout() [B], openAdd && openAdd() [B], servers [B], servers:0 [B], servers:1>
+✗ Cluster-1cluster2 hosts   <openAbout() [sv-u-h], openAdd && openAdd() [sv-u-h], servers [sv-u-h], servers:0>
+✗ Cluster-1vSphere cluster · 2 hosts · 6 VMs   <servers:2 [sv-vhead]>
+  Log   <openAbout() [SUMMARY], openAdd && openAdd() [SUMMARY], settings:0 [SUMMARY], set>
+  Main NAS   <openAbout() [B], openAdd && openAdd() [B], servers [B], servers:0 [B], servers:1>
+  Main NASTrueNAS   <servers:6 [sv-vhead]>
+✗ Main NASTrueNASCouldn't reach 127.0.0.1: Connection refused   <openAbout() [sv-u-h], openAdd && openAdd() [sv-u-h], servers [sv-u-h], servers:0>
+✗ Media ServerOS vm1.lan Ubuntu 24.04.5 LTS · Intel(R) Xeon(R) Processor @ 2.30GHz   <servers:13 [card-head]>
+  Media Serverdisk 93%   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+  Memory 14%   <servers:2 [chart-head], servers:4 [chart-head]>
+  Memory 24%   <servers:5 [chart-head]>
+  Memory 25%   <servers:2 [chart-head], servers:3 [chart-head]>
+✗ Memory 39% · peak 55%as seen by ESXi   <servers:14 [chart-head]>
+✗ Memory 53% · peak 55%as seen by ESXi   <servers:11 [chart-head]>
+✗ Memory 6.8% · peak 6.8%as seen by the OS   <openAbout() [chart-head], openAdd && openAdd() [chart-head], servers:12 [chart-h>
+✗ Memory 6.9% · peak 6.9%as seen by the OS   <servers:10 [chart-head]>
+✗ Memory 63% · peak 63%as seen by the OS   <servers:15 [chart-head]>
+✗ Memory as seen by ESXi   <servers:16 [chart-head]>
+  Monitoring21   <dns [BUTTON], home [BUTTON], monitoring [on], monitoring:18 [on], monitoring:19 >
+✗ Monitoringalerts and the shutdown plan · checked 28s ago   <monitoring [sv-vhead]>
+✗ Monitoringalerts and the shutdown plan · checked 30s ago   <monitoring:18 [sv-vhead]>
+✗ More options   <dns [SUMMARY], home [SUMMARY], monitoring [SUMMARY], monitoring:18 [SUMMARY], mo>
+  Name   <dns [TH]>
+✗ Needs attention 15   <servers [sv-attn-h], servers:0 [sv-attn-h]>
+✗ Network 2.2 Mbit/s · peak 40 Mbit/sas seen by ESXi   <servers:12 [chart-head]>
+✗ Network 2.4 Mbit/s   <servers:2 [chart-head], servers:4 [chart-head]>
+✗ Network 3.4 Mbit/s · peak 30 Mbit/sas seen by ESXi   <servers:15 [chart-head]>
+✗ Network 4.4 Mbit/s   <servers:2 [chart-head], servers:3 [chart-head]>
+✗ Network 4.7 Mbit/s   <servers:5 [chart-head]>
+✗ Network 5.1 Mbit/s · peak 49 Mbit/sas seen by ESXi   <servers:13 [chart-head]>
+✗ Network 5.6 Mbit/s · peak 19 Mbit/sas seen by ESXi   <servers:14 [chart-head]>
+✗ Network 6.6 Mbit/s · peak 23 Mbit/sas seen by ESXi   <servers:11 [chart-head]>
+✗ Network 7.1 Mbit/s · peak 43 Mbit/sas seen by ESXi   <servers:9 [chart-head]>
+✗ Network as seen by ESXi   <servers:10 [chart-head], servers:16 [chart-head]>
+✗ Network as seen by the OS   <openAbout() [chart-head], openAdd && openAdd() [chart-head], servers:17 [chart-h>
+✗ Network cards   <servers:2 [nics-h], servers:3 [nics-h], servers:4 [nics-h], servers:5 [nics-h]>
+✗ Networks on the DNS tab   <settings:9 [sect-title]>
+✗ Open alerts · 21   <monitoring [tn-h], monitoring:18 [tn-h]>
+✗ OutletsClick a name to rename it   <servers:1 [ups-outs-head]>
+  Overview   <monitoring [B], monitoring:18 [B], monitoring:19 [B], monitoring:20 [B], monitor>
+✗ Overview21 open alerts   <monitoring [sv-u-h], monitoring:18 [sv-u-h], monitoring:19 [sv-u-h], monitoring:>
+  Packages   <openAbout() [H2], openAbout() [section-head], openAdd && openAdd() [H2], openAdd>
+✗ Physical machines   <openAbout() [sv-head], openAdd && openAdd() [sv-head], servers [sv-head], server>
+  Ping   <dns [TH]>
+✗ Pirate 🏴‍☠️2 updates   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+✗ Pirate 🏴‍☠️OS pirate.lan Ubuntu 24.04.5 LTS · Intel(R) Xeon(R) Processor @ 2.30GHz   <openAbout() [card-head], openAdd && openAdd() [card-head], servers:17 [card-head>
+  Power   <monitoring [sv-head], monitoring:18 [sv-head], monitoring:19 [sv-head], monitori>
+✗ Power eventsOutages14On battery46mLongest23mUPS offline3×   <servers:1 [ups-big-head]>
+✗ Protected VMs · 7 · 43 restore points · 208 GB on disk   <servers:8 [tn-h]>
+✗ Quiet hours   <monitoring:19 [tn-h]>
+✗ Reboot if needed   <servers:15 [sch-t-h]>
+✗ Recent alerts   <monitoring [tn-h], monitoring:18 [tn-h]>
+  Record   <monitoring [sv-head], monitoring:18 [sv-head], monitoring:19 [sv-head], monitori>
+✗ Remote access   <settings:0 [snav-title], settings:1 [snav-title], settings:10 [snav-title], sett>
+✗ Saved credentials   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [BUTT>
+✗ Scheduled tasks   <servers:15 [H2], servers:15 [section-head]>
+✗ Scheduled updates   <openAbout() [H2], openAbout() [section-head], openAdd && openAdd() [H2], openAdd>
+  Scheduled updatesChange   <servers:12 [section-head]>
+  Servers   <dns [BUTTON], home [BUTTON], monitoring [BUTTON], monitoring:18 [BUTTON], monito>
+  Settings   <settings:0 [H2], settings:0 [sp-head], settings:1 [H2], settings:1 [sp-head], se>
+  Setup on the DC   <dns [SUMMARY], home [SUMMARY], monitoring [SUMMARY], monitoring:18 [SUMMARY], mo>
+✗ Shutdown plan   <monitoring [B], monitoring [mo-tl], monitoring [tn-h], monitoring:18 [B], monito>
+✗ Shutdown plan runs   <monitoring:22 [tn-h]>
+  Shutdown planArmed   <monitoring [sv-u-h], monitoring:18 [sv-u-h], monitoring:19 [sv-u-h], monitoring:>
+✗ Shutdown planshuts things down in stages as the UPS battery drains   <monitoring:21 [sv-vhead]>
+  Sites   <dns [BUTTON], home [BUTTON], monitoring [BUTTON], monitoring:18 [BUTTON], monito>
+  Special VMs   <monitoring:21 [H3]>
+✗ Start over   <settings:9 [sect-title]>
+  Storage   <servers [sv-cat-h], servers:0 [sv-cat-h]>
+  Tailscale   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [integ-h], settings:10 [in>
+  Timing   <monitoring:19 [tn-h]>
+  TrueNAS   <settings:3 [integ-h], settings:3 [integ-t]>
+✗ TrueNAS truenas · Other 6.x Linux (64-bit) · on esx-a · up 9d 0h CPU 17%RAM 89%   <servers:14 [card-head]>
+✗ TrueNASold snapshot   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+✗ Trusting the dashboard's certificate   <dns [SUMMARY], home [SUMMARY], monitoring [SUMMARY], monitoring:18 [SUMMARY], mo>
+  UPS   <settings:3 [integ-h], settings:3 [integ-t]>
+  Ubiquiti UPS 2U Pro   <openAbout() [B], openAdd && openAdd() [B], servers [B], servers:0 [B], servers:1>
+  Ubiquiti UPS 2U ProUPS418 W · 98%   <openAbout() [sv-u-h], openAdd && openAdd() [sv-u-h], servers [sv-u-h], servers:0>
+✗ Ubiquiti UPS 2U Proread every 15 seconds   <servers:1 [sv-vhead]>
+  UniFi   <settings:3 [integ-h], settings:3 [integ-t]>
+✗ Up to date · 2 updates held back by Ubuntu   <servers:12 [SUMMARY], servers:13 [SUMMARY]>
+  Updates   <openAbout() [H4]>
+  Users   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [on],>
+✗ VM defaults   <settings:0 [BUTTON], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [BUTT>
+✗ VM doesn't allow password logins?   <dns [SUMMARY], home [SUMMARY], monitoring [SUMMARY], monitoring:18 [SUMMARY], mo>
+  VMJobLast backupRestore pointsSize on diskStatus   <servers:8 [vb-vrow tn-dhead pts]>
+  VMs   <openAbout() [sv-head], openAdd && openAdd() [sv-head], servers [sv-cat-h], serve>
+  Veeam   <openAbout() [B], openAdd && openAdd() [B], servers [B], servers:0 [B], servers:1>
+  Veeam Backup & Replication   <settings:3 [integ-h], settings:3 [integ-t]>
+✗ VeeamBackupsDaily Backup failed   <openAbout() [sv-u-h], openAdd && openAdd() [sv-u-h], servers [sv-u-h], servers:0>
+  VeeamVeeam Backup & Replication   <servers:8 [sv-vhead]>
+✗ WIN01.EXAMPLE.HOME1 update   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+✗ Web address & HTTPS   <settings:0 [on], settings:1 [BUTTON], settings:10 [BUTTON], settings:2 [BUTTON],>
+  Weekly Backup   <servers:8 [vb-job-h]>
+  Weekly Backup (Plex)   <servers:8 [vb-job-h]>
+✗ What's in this version   <openAbout() [H4]>
+✗ Where updates come from   <openAbout() [SUMMARY], openAdd && openAdd() [SUMMARY]>
+✗ Windows DNS server   <settings:3 [integ-h], settings:3 [integ-t]>
+  Windows Update   <servers:15 [H2], servers:15 [section-head]>
+  esx-c   <openAbout() [B], openAdd && openAdd() [B], servers [B], servers:0 [B], servers:1>
+  esx-cESXiMaintenance   <openAbout() [sv-u-h], openAdd && openAdd() [sv-u-h], servers [sv-u-h], servers:0>
+✗ esx-cstandalone · VMware ESXi 8.0.2 build-22380479   <servers:5 [sv-vhead]>
+✗ failvm.lan2 updates   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+  failvm.lanOS Ubuntu 24.04.5 LTS · Intel(R) Xeon(R) Processor @ 2.30GHz   <servers:10 [card-head]>
+  esx-a   <openAbout() [B], openAbout() [sv-u-h], openAdd && openAdd() [B], openAdd && open>
+✗ esx-acluster Cluster-1 · VMware ESXi 8.0.3 build-24414501   <servers:3 [sv-vhead]>
+  esx-b   <openAbout() [B], openAdd && openAdd() [B], servers [B], servers:0 [B], servers:1>
+✗ esx-bHost hardware fan status   <openAbout() [sv-u-h], openAdd && openAdd() [sv-u-h], servers [sv-u-h], servers:0>
+✗ esx-bcluster Cluster-1 · VMware ESXi 8.0.3 build-24414501   <servers:4 [sv-vhead]>
+✗ pfSense-lab FreeBSD 14 (64-bit) · on esx-c   <servers:16 [card-head]>
+  pfSense-labSuspended   <openAbout() [sv-vm-h], openAdd && openAdd() [sv-vm-h], servers [sv-vm-h], server>
+  vCenter   <settings:3 [integ-h], settings:3 [integ-t]>
+✗ vCenter's CA certificate   <dns [SUMMARY], home [SUMMARY], monitoring [SUMMARY], monitoring:18 [SUMMARY], mo>

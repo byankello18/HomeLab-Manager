@@ -1,0 +1,16 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    ctx=b.new_context(viewport={"width":1600,"height":1000}); pg=ctx.new_page(); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
+    pg.goto("http://127.0.0.1:8099/"); pg.wait_for_timeout(800)
+    pg.fill("#l-user","admin"); pg.fill("#l-pass","correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(1800)
+    pg.select_option("#sort","name"); pg.wait_for_timeout(300)
+    print("rows class:", pg.locator(".grid").get_attribute("class"))
+    pg.screenshot(path="/tmp/t/rows_1600.png", clip={"x":0,"y":0,"width":1600,"height":1300}, full_page=True)
+    pg.set_viewport_size({"width":1100,"height":1000}); pg.wait_for_timeout(400)
+    pg.screenshot(path="/tmp/t/rows_1100.png", clip={"x":0,"y":0,"width":1100,"height":1100}, full_page=True)
+    pg.set_viewport_size({"width":1600,"height":1000}); pg.click('[data-layout="grid"]'); pg.wait_for_timeout(400)
+    print("after Grid:", pg.locator(".grid").get_attribute("class"))
+    pg.reload(); pg.wait_for_timeout(1800); print("remembered after reload:", pg.locator(".grid").get_attribute("class"))
+    pg.click('[data-layout="rows"]'); pg.wait_for_timeout(200)
+    print("errors:", errs); b.close()

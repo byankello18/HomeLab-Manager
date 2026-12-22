@@ -1,0 +1,26 @@
+from playwright.sync_api import sync_playwright
+B = "http://127.0.0.1:8099"
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    pg = b.new_page(viewport={"width": 1400, "height": 900}); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(B + "/"); pg.wait_for_timeout(600)
+    pg.fill("#l-user", "admin"); pg.fill("#l-pass", "correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(1200)
+    pg.goto(B + "/#dns"); pg.wait_for_timeout(2500)
+    print("+Name buttons:", pg.locator("text=+ Name").count())
+    pg.locator('tr[data-dn-row="192.0.2.5"] td.ip').click(); pg.wait_for_timeout(300)
+    print("free row ->", pg.locator("#dr-title").inner_text(), pg.input_value("#dr-ip"), repr(pg.input_value("#dr-name"))); pg.locator("#dn-rec-modal [data-close]").click()
+    pg.locator('tr[data-dn-row="192.0.2.10"] td.ip').click(); pg.wait_for_timeout(300)
+    print("used row ->", pg.locator("#dr-title").inner_text()); pg.locator("#dn-rec-modal [data-close]").click()
+    pg.locator('tr[data-dn-row="192.0.2.123"] td.ip').click(); pg.wait_for_timeout(300)
+    print("device row ->", pg.locator("#dr-title").inner_text(), repr(pg.input_value("#dr-name"))); pg.locator("#dn-rec-modal [data-close]").click()
+    pg.locator('tr[data-dn-row="192.0.2.150"]').focus(); pg.keyboard.press("Enter"); pg.wait_for_timeout(300)
+    print("keyboard dynamic row ->", pg.locator("#dr-title").inner_text(), repr(pg.input_value("#dr-name"))); pg.locator("#dn-rec-modal [data-close]").click()
+    pg.locator('tr[data-dn-row="192.0.2.10"] [data-dn-ping]').click(); pg.wait_for_timeout(1500)
+    print("ping cell:", pg.locator('tr[data-dn-row="192.0.2.10"] td.ping').inner_text(), "| modal open:", pg.locator("#dn-rec-modal.open").count())
+    pg.click("[data-dn-ping-all]"); pg.wait_for_timeout(2500)
+    print("ping all:", [t for t in pg.locator("tr.used td.ping").all_inner_texts()][:6])
+    pg.locator('tr[data-dn-row="192.0.2.9"]').hover(); pg.screenshot(path="/tmp/t/dn-rows.png")
+    pg.click('[data-dn-view="all"]'); pg.wait_for_timeout(300); pg.locator("tr.dn-row td.mono").first.click(); pg.wait_for_timeout(300)
+    print("records row ->", pg.locator("#dr-title").inner_text())
+    print("errors:", errs); b.close()

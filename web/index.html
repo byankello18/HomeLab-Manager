@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HomeLab Manager</title>
+<link rel="icon" id="favicon" href="logo.svg">
+<link rel="manifest" href="/api/manifest">
+<meta name="theme-color" content="#0e1115">
+<link rel="apple-touch-icon" href="/api/brand/icon?s=192">
+<link rel="stylesheet" href="css/app.css?v=__VERSION__">
+<script src="js/theme.js?v=__VERSION__"></script>
+</head>
+<body>
+<div class="login-wrap" id="login-view" hidden>
+  <svg class="lg-pulse" aria-hidden="true" viewBox="0 0 2880 300" preserveAspectRatio="xMinYMid slice">
+    <path class="lg-base" d="M0 160 L150 160 L150 160 L164 150 L174 160 L184 160 L192 182 L204 10 L216 246 L226 160 L246 160 L262 134 L282 160 L432 160 L432 160 L446 150 L456 160 L466 160 L474 182 L486 10 L498 246 L508 160 L528 160 L544 134 L564 160 L714 160 L714 160 L728 150 L738 160 L748 160 L756 182 L768 10 L780 246 L790 160 L810 160 L826 134 L846 160 L996 160 L996 160 L1010 150 L1020 160 L1030 160 L1038 182 L1050 10 L1062 246 L1072 160 L1092 160 L1108 134 L1128 160 L1278 160 L1278 160 L1292 150 L1302 160 L1312 160 L1320 182 L1332 10 L1344 246 L1354 160 L1374 160 L1390 134 L1410 160 L1560 160 L1560 160 L1574 150 L1584 160 L1594 160 L1602 182 L1614 10 L1626 246 L1636 160 L1656 160 L1672 134 L1692 160 L1842 160 L1842 160 L1856 150 L1866 160 L1876 160 L1884 182 L1896 10 L1908 246 L1918 160 L1938 160 L1954 134 L1974 160 L2124 160 L2124 160 L2138 150 L2148 160 L2158 160 L2166 182 L2178 10 L2190 246 L2200 160 L2220 160 L2236 134 L2256 160 L2406 160 L2406 160 L2420 150 L2430 160 L2440 160 L2448 182 L2460 10 L2472 246 L2482 160 L2502 160 L2518 134 L2538 160 L2688 160 L2688 160 L2702 150 L2712 160 L2722 160 L2730 182 L2742 10 L2754 246 L2764 160 L2784 160 L2800 134 L2820 160 L2970 160 L2970 160 L2984 150 L2994 160 L3004 160 L3012 182 L3024 10 L3036 246 L3046 160 L3066 160 L3082 134 L3102 160"/><path class="lg-beat" d="M0 160 L150 160 L150 160 L164 150 L174 160 L184 160 L192 182 L204 10 L216 246 L226 160 L246 160 L262 134 L282 160 L432 160 L432 160 L446 150 L456 160 L466 160 L474 182 L486 10 L498 246 L508 160 L528 160 L544 134 L564 160 L714 160 L714 160 L728 150 L738 160 L748 160 L756 182 L768 10 L780 246 L790 160 L810 160 L826 134 L846 160 L996 160 L996 160 L1010 150 L1020 160 L1030 160 L1038 182 L1050 10 L1062 246 L1072 160 L1092 160 L1108 134 L1128 160 L1278 160 L1278 160 L1292 150 L1302 160 L1312 160 L1320 182 L1332 10 L1344 246 L1354 160 L1374 160 L1390 134 L1410 160 L1560 160 L1560 160 L1574 150 L1584 160 L1594 160 L1602 182 L1614 10 L1626 246 L1636 160 L1656 160 L1672 134 L1692 160 L1842 160 L1842 160 L1856 150 L1866 160 L1876 160 L1884 182 L1896 10 L1908 246 L1918 160 L1938 160 L1954 134 L1974 160 L2124 160 L2124 160 L2138 150 L2148 160 L2158 160 L2166 182 L2178 10 L2190 246 L2200 160 L2220 160 L2236 134 L2256 160 L2406 160 L2406 160 L2420 150 L2430 160 L2440 160 L2448 182 L2460 10 L2472 246 L2482 160 L2502 160 L2518 134 L2538 160 L2688 160 L2688 160 L2702 150 L2712 160 L2722 160 L2730 182 L2742 10 L2754 246 L2764 160 L2784 160 L2800 134 L2820 160 L2970 160 L2970 160 L2984 150 L2994 160 L3004 160 L3012 182 L3024 10 L3036 246 L3046 160 L3066 160 L3082 134 L3102 160"/>
+  </svg>
+  <div class="lg-brand">
+    <div class="lg-kicker">Your homelab, in one place</div>
+    <div class="lg-name" data-brand-name>HomeLab Manager</div>
+  </div>
+  <form class="login" id="login-form">
+    <div class="lg-head">
+      <img class="login-logo" data-brand-logo src="logo.svg" alt="">
+      <div><h1>Welcome back</h1><div class="sub">Sign in to continue</div></div>
+    </div>
+    <div class="field"><label for="l-user">Username</label>
+      <input id="l-user" name="username" autocomplete="username" spellcheck="false" required></div>
+    <div class="field"><label for="l-pass">Password</label>
+      <input id="l-pass" name="password" type="password" autocomplete="current-password" required></div>
+    <div class="login-err" id="l-err"></div>
+    <button type="submit" class="primary" id="l-submit">Sign in
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <div class="login-ver">v__VERSION__</div>
+  </form>
+</div>
+
+<div id="app" hidden>
+<header>
+  <div class="brand">
+    <img class="logo" data-brand-logo src="logo.svg" alt="">
+    <div>
+      <h1><span data-brand-name>HomeLab Manager</span> <button class="ver" id="about-btn" title="About & Updates">v__VERSION__</button></h1>
+    </div>
+    <span class="m-title" id="mob-title"></span>
+  </div>
+  <nav class="appnav" id="tabnav" role="tablist" aria-label="Sections"></nav>
+  <div class="userbar">
+    <button id="qs-btn" class="qs-btn" title="Search (Ctrl+K)" aria-label="Search" aria-keyshortcuts="Control+K Meta+K"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="qs-btn-t">Search</span><kbd id="qs-kbd">Ctrl K</kbd></button>
+    <button id="settings-btn" class="icon-btn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <span class="whoami" id="whoami"></span>
+    <button id="logout" class="ghost">Sign out</button>
+  </div>
+</header>
+
+<!-- ===== tab: Dashboard (js/dashboard.js) ===== -->
+<div id="dashboard-view" class="tab-view" hidden>
+  <main id="db-main" class="db-main"></main>
+</div>
+
+<!-- ===== tab: Apps (js/home.js; it was Home) ===== -->
+<div id="home-view" class="tab-view" hidden>
+  <div class="hm-bar">
+    <label class="hm-search" id="hm-search-wrap" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>
+      <input type="search" id="hm-search" placeholder="Search links" aria-label="Search links"></label>
+    <span class="sp"></span>
+    <span class="hm-edit-tools" hidden><button id="hm-add-group" hidden>+ Add group</button><button class="primary" id="hm-add">+ Add link</button></span>
+    <button id="hm-edit" class="hm-pill">Edit</button>
+  </div>
+  <main id="hm-main"></main>
+</div>
+
+<!-- ===== tab: Servers (js/vms.js, vcenter.js, cards.js) ===== -->
+<div id="dash-view" class="tab-view">
+  <div class="controls toolbar">
+    <input type="search" id="filter" placeholder="Filter VMs, packages, containers">
+    <button id="recheck-all">Recheck all</button>
+    <button id="update-all">Update all pending</button>
+    <span class="sp"></span>
+    <span class="sub" id="generated" style="font-size:12.5px">Loading…</span>
+    <button id="add-vm" class="primary">+ Add VM</button>
+  </div>
+
+<main id="main"></main>
+</div>
+
+<!-- ===== tab: Rack (js/rack.js): the rack page, rack.html, in a frame ===== -->
+<div id="rack-view" class="tab-view" hidden></div>
+
+<!-- ===== tab: Network (js/network.js): its sections DNS (js/dns.js) and Sites (js/sites.js) ===== -->
+<div id="network-view" class="tab-view" hidden>
+<div class="net-bar"><nav class="net-seg" id="net-seg" role="tablist" aria-label="Network"></nav></div>
+<div id="sites-view" hidden>
+  <div class="controls toolbar">
+    <span class="sub" style="font-size:13px">Give a server on your network its own address. nginx forwards it there, with HTTPS.</span>
+    <span class="sp"></span>
+    <button id="st-add" class="primary">+ Add site</button>
+  </div>
+  <div id="st-banner"></div>
+  <main id="st-main"></main>
+</div>
+
+<div id="dns-view" hidden>
+  <div class="dn-bar">
+    <nav class="dn-tabs" id="dn-tabs" aria-label="Subnets"></nav>
+    <button type="button" id="dn-pick" class="m-only" aria-haspopup="dialog" aria-label="Choose a network"></button>
+    <button type="button" class="m-only icon-btn m-ib" id="dn-search-btn" aria-label="Search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg></button>
+    <button type="button" class="m-only icon-btn m-ib" id="dn-history-btn" aria-label="History"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></button>
+    <input type="search" id="dn-search" placeholder="Find a name or address" aria-label="Find a name or address">
+    <span class="sp"></span>
+    <button id="dn-history">History</button>
+    <button class="primary" id="dn-add">+ Add record</button>
+  </div>
+  <div id="dn-sync"></div>
+  <main id="dn-main"></main>
+</div>
+</div>
+
+<!-- ===== tab: Monitoring (js/monitoring.js) ===== -->
+<div id="monitoring-view" class="tab-view" hidden>
+  <main id="mo-main"></main>
+</div>
+
+<div id="settings-view" hidden>
+  <div class="settings-page">
+    <div class="sp-head"><button id="settings-back" class="ghost">← Back</button><h2 id="sp-title">Settings</h2></div>
+    <div class="settings-layout">
+    <nav class="snav" id="snav" role="tablist" aria-label="Settings"></nav>
+    <div class="settings">
+      <section data-tab="defaults">
+        <h4>Time &amp; Network Settings for Your VMs</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic clock" data-svi="clock"></span><span class="integ-t"><b>Time &amp; Network</b><span class="sub">Timezone, time servers and DNS for every VM</span></span><span class="sp"></span><span class="badge b-muted" id="s-differ-b"></span></div>
+          <div class="note" style="margin-bottom:8px">What every VM should use. Each VM's page shows when it's set differently, and
+            <b>Apply to VMs that differ</b> sets it on them.</div>
+        <div class="row2b">
+          <div class="field"><label for="s-tz">Timezone</label>
+            <input id="s-tz" list="tz-list" placeholder="America/New_York" spellcheck="false"><datalist id="tz-list"></datalist></div>
+          <div class="field"><label for="s-ntp">NTP server(s) <span class="sub">(space separated)</span></label>
+            <input id="s-ntp" placeholder="192.168.1.1" spellcheck="false"></div>
+        </div>
+        <div class="row2b">
+          <div class="field"><label for="s-dns1">Primary DNS server</label>
+            <input id="s-dns1" placeholder="192.168.1.1" spellcheck="false"></div>
+          <div class="field"><label for="s-dns2">Secondary DNS server <span class="sub">(optional)</span></label>
+            <input id="s-dns2" placeholder="192.168.1.2" spellcheck="false"></div>
+        </div>
+        <div class="row2b">
+          <div class="field"><label for="s-taskfolder">Windows scheduled tasks folder</label>
+            <input id="s-taskfolder" placeholder="\Custom\" spellcheck="false" maxlength="120">
+            <span class="hint">The tasks shown, and rescheduled, on each Windows VM's page. After changing it, Re-run setup on the Windows VMs.</span></div>
+        </div>
+        <div class="integ-foot">
+          <span class="sub" id="s-differ"></span>
+          <button id="s-apply-all">Apply to VMs that differ</button>
+          <button class="primary" id="s-save">Save</button>
+        </div>
+        </div>
+      </section>
+      <section data-tab="intervals">
+        <h4>Check Intervals</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic clock" data-svi="clock"></span><span class="integ-t"><b>Check Intervals</b><span class="sub">How often each kind of check runs</span></span><span class="sp"></span></div>
+        <div class="note" style="margin-bottom:10px">How often the dashboard looks at everything. Shorter means fresher pages and quicker
+          alerts, but more work for your VMs and servers. Recheck on any page checks it right away, whatever is set here.</div>
+        <div class="mo-list" id="iv-list"></div>
+        <span class="hint" style="display:block;margin-top:8px">Always every 5 minutes: the 24-hour graphs and Veeam. Alerts look at the latest of all this every 30 seconds.</span>
+        <div class="integ-foot"><span class="sub" id="iv-msg"></span><button class="primary" id="iv-save">Save</button></div>
+        </div>
+      </section>
+      <section data-tab="web">
+        <h4>Dashboard Web Address</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic web" data-svi="web"></span><span class="integ-t"><b>Web Address</b><span class="sub">The names the dashboard answers on</span></span><span class="sp"></span></div>
+        <div class="note" style="margin-bottom:8px">Keep the old name in the list until DNS for the new one works, or you'll lose this page.
+          You'll need to sign in again on a new name.</div>
+        <div class="field"><label for="s-names">Address(es) the dashboard answers on <span class="sub">(several allowed, space separated)</span></label>
+          <input id="s-names" spellcheck="false" placeholder="app.example.lan"></div>
+        <div class="field"><label for="s-np">Your password, to confirm</label>
+          <input id="s-np" type="password" autocomplete="current-password"></div>
+        <div class="integ-foot"><span class="sub" id="s-names-msg"></span><button class="primary" id="s-names-save">Change address</button></div>
+        </div>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic lock" data-svi="lock"></span><span class="integ-t"><b>HTTPS</b><span class="sub">An encrypted connection to the dashboard</span></span><span class="sp"></span><span class="badge b-muted" id="s-https-state"></span></div>
+        <div class="sub" id="s-https-msg" style="font-size:12.5px"></div>
+        <details id="s-trust" style="margin-top:6px">
+          <summary>Trusting the Dashboard's Certificate</summary>
+          <div class="note" style="margin-top:6px">
+            The dashboard signs its HTTPS certificate with its own small certificate authority (CA). Browsers warn
+            until your PC trusts that CA. It can only vouch for the dashboard's own domain and your LAN, not other sites.
+            <ul style="margin:6px 0 0 18px;padding:0">
+              <li><b>One Windows PC:</b> download <a id="s-ca-link" href="/homelabmgr-ca.crt" download>homelabmgr-ca.crt</a>, open it,
+                <i>Install Certificate…</i> → <i>Local Machine</i> → <i>Place all certificates in the following store</i> →
+                <i>Trusted Root Certification Authorities</i>. Chrome, Edge and Firefox on Windows all use it.</li>
+              <li><b>Every PC in your domain:</b> in Group Policy Management, edit a GPO linked to the domain:
+                <i>Computer Configuration → Policies → Windows Settings → Security Settings → Public Key Policies →
+                Trusted Root Certification Authorities</i>, right-click → <i>Import</i> the file. PCs pick it up at their next policy refresh
+                (or run <i>gpupdate /force</i>).</li>
+              <li><b>macOS:</b> open the file, add it to the <i>System</i> keychain, then in Keychain Access open it and set
+                <i>When using this certificate</i> to <i>Always Trust</i>.</li>
+              <li><b>Linux:</b> download it first (plain http, since HTTPS isn't trusted yet):
+                <div class="cmd"><code class="ca-cmd">curl -o homelabmgr-ca.crt <span class="ca-url">http://this-app/homelabmgr-ca.crt</span></code></div>
+                then, depending on the distro:
+                <ul style="margin:4px 0 0 18px;padding:0">
+                  <li><b>Arch, CachyOS, Manjaro, EndeavourOS:</b>
+                    <div class="cmd"><code>sudo trust anchor --store homelabmgr-ca.crt</code></div></li>
+                  <li><b>Ubuntu, Debian, Linux Mint, Pop!_OS:</b>
+                    <div class="cmd"><code>sudo cp homelabmgr-ca.crt /usr/local/share/ca-certificates/ &amp;&amp; sudo update-ca-certificates</code></div></li>
+                  <li><b>Fedora, RHEL, Rocky, AlmaLinux:</b>
+                    <div class="cmd"><code>sudo cp homelabmgr-ca.crt /etc/pki/ca-trust/source/anchors/ &amp;&amp; sudo update-ca-trust</code></div></li>
+                  <li><b>openSUSE:</b>
+                    <div class="cmd"><code>sudo cp homelabmgr-ca.crt /etc/pki/trust/anchors/ &amp;&amp; sudo update-ca-certificates</code></div></li>
+                </ul>
+                Then restart the browser. On Arch-based distros and Fedora, Firefox and Chrome use the system's list. On Ubuntu
+                and Debian, and for Snap or Flatpak browsers, also import the file in the browser itself: Firefox →
+                <i>Settings → Privacy &amp; Security → View Certificates… → Authorities → Import</i> (tick <i>Trust this CA to identify
+                websites</i>); Chrome → <i>Settings → Privacy and security → Security → Manage certificates → Authorities → Import</i>.</li>
+            </ul>
+          </div>
+        </details>
+        <div class="integ-foot"><button id="s-https-btn">Turn on HTTPS</button></div>
+        </div>
+      </section>
+      <section data-tab="integrations">
+        <h4>Integrations</h4>
+        <div class="integ" id="integ-vcenter">
+          <div class="integ-h"><span class="sv-ic host" data-svi="host"></span><span class="integ-t"><b>vCenter</b><span class="sub">ESXi hosts, datastores, snapshots and every VM</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-vcenter">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Shows your ESXi hosts, datastores, snapshots and every VM from vCenter, read-only.
+            Nothing is installed or changed. <a href="#" id="v-howto-link">How to make a read-only vCenter account</a></div>
+          <div class="note" id="v-howto" hidden style="margin-bottom:8px">In the vSphere Client:
+            <b>Administration → Single Sign On → Users and Groups</b> → <i>vsphere.local</i> → Add a user (e.g. <i>homelabmgr</i>).
+            Then <b>Administration → Access Control → Global Permissions</b> → Add → that user, role <b>Read-only</b>,
+            tick <i>Propagate to children</i>. Log in here as <i>homelabmgr@vsphere.local</i>.
+            <details class="v-perms"><summary>For the Power and Snapshots Buttons and the Shutdown Plan: What the Account Also Needs</summary>
+              <p>The <b>Read-only</b> role can't be changed, so make your own: <b>Administration → Access Control → Roles</b> → clone
+                <b>Read-only</b> (e.g. <i>homelabmgr</i>) and tick:</p>
+              <ul>
+                <li><b>Virtual machine → Interaction → Power off</b> <span class="sub">shuts VMs down (guest shutdown too)</span></li>
+                <li><b>Virtual machine → Interaction → Power on</b> and <b>Reset</b> <span class="sub">the Power button's Power On, Restart and Reset</span></li>
+                <li><b>Virtual machine → Snapshot management → Create snapshot</b> and <b>Remove snapshot</b> <span class="sub">the Snapshots button</span></li>
+                <li><b>Resource → Migrate powered on virtual machine</b> and <b>Assign virtual machine to resource pool</b> <span class="sub">moves the dashboard to another host</span></li>
+                <li><b>Datastore → Allocate space</b> and <b>Network → Assign network</b> <span class="sub">its disk and network on that host</span></li>
+                <li><b>Host → Configuration → Maintenance</b> <span class="sub">shuts hosts down</span></li>
+              </ul>
+              <p style="margin-bottom:0">Then in <b>Global Permissions</b>, change the account's role from Read-only to the new one (keep
+                <i>Propagate to children</i>). Without these, the dashboard only watches; the shutdown plan and the Power and Snapshots buttons say what's missing.</p>
+            </details></div>
+          <div class="row2b">
+            <div class="field"><label for="v-url">vCenter address</label><input id="v-url" spellcheck="false" placeholder="vcenter.example.lan"></div>
+            <div class="field"><label for="v-user">Username</label><input id="v-user" spellcheck="false" autocomplete="off" placeholder="homelabmgr@vsphere.local"></div>
+            <div class="field"><label for="v-pass">Password</label><input id="v-pass" type="password" autocomplete="new-password"></div>
+            <div class="field"><label for="v-days">Warn about snapshots older than</label>
+              <div style="display:flex;gap:8px;align-items:center"><input id="v-days" type="number" min="1" max="365" value="7" style="width:80px"> days</div></div>
+          </div>
+          <label class="check"><input type="checkbox" id="v-verify" checked> Check vCenter's HTTPS certificate</label>
+          <details id="v-ca-box" style="margin:4px 0 8px">
+            <summary>vCenter's CA Certificate <span class="sub" id="v-ca-state"></span></summary>
+            <div class="note" style="margin:6px 0">vCenter's certificate is usually signed by its own CA (VMCA). Download it from the
+              vCenter start page (<i>Download trusted root CA certificates</i>), open the zip, and paste the <i>.0</i> or <i>.crt</i> file's
+              text here. Or turn off certificate checking above.</div>
+            <textarea id="v-ca" rows="4" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----" style="width:100%;font-family:var(--mono);font-size:12px"></textarea>
+          </details>
+          <div class="sub" id="v-msg" style="font-size:12.5px;margin-bottom:6px"></div>
+          <div class="form-actions" style="justify-content:flex-end">
+            <button id="v-remove" class="danger" hidden>Disconnect</button>
+            <button id="v-test">Test</button>
+            <button class="primary" id="v-save">Save</button>
+          </div>
+        </div>
+
+        <div class="integ" id="integ-dc">
+          <div class="integ-h"><span class="sv-ic dns" data-svi="dns"></span><span class="integ-t"><b>Windows DNS Server</b><span class="sub">The domain controller Network → DNS keeps in step</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-dc">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Network → DNS copies every change to it. Pick it from your Servers tab, and run the setup below on it once.
+            <details class="di-setup"><summary>Setup on the DC</summary>
+            <p style="margin:8px 0 0">In PowerShell as an administrator. It lets homelabmgr change DNS records (the DnsAdmins group), and reach the DNS
+            server's management over SSH (WMI, for the DNS part only):</p>
+            <div class="cmd"><pre id="di-dc-cmd">Add-ADGroupMember -Identity DnsAdmins -Members homelabmgr
+Add-ADGroupMember -Identity 'Distributed COM Users' -Members homelabmgr
+$ns = 'root/Microsoft/Windows/DNS'
+$sid = (New-Object Security.Principal.NTAccount('DnsAdmins')).Translate([Security.Principal.SecurityIdentifier]).Value
+$sd = (Invoke-WmiMethod -Namespace $ns -Path __SystemSecurity -Name GetSecurityDescriptor).Descriptor
+if (-not ($sd.DACL | Where-Object { $_.Trustee.SidString -eq $sid })) {
+  $t = (New-Object Management.ManagementClass('Win32_Trustee')).CreateInstance(); $t.SidString = $sid
+  $a = (New-Object Management.ManagementClass('Win32_ACE')).CreateInstance()
+  $a.AccessMask = 0x23; $a.AceFlags = 0x2; $a.AceType = 0; $a.Trustee = $t
+  $sd.DACL += $a.psobject.ImmediateBaseObject
+  Invoke-WmiMethod -Namespace $ns -Path __SystemSecurity -Name SetSecurityDescriptor -ArgumentList $sd.psobject.ImmediateBaseObject | Out-Null }</pre>
+              <button type="button" data-copy="di-dc-cmd">Copy</button></div></details></div>
+          <div class="field"><label for="di-dc">Server</label><select id="di-dc"></select></div>
+          <div class="sub" id="di-dc-msg" style="font-size:12.5px;margin-bottom:6px"></div>
+          <div class="form-actions" style="justify-content:flex-end">
+            <button id="di-dc-remove" class="danger" hidden>Disconnect</button>
+            <button id="di-dc-test">Test</button><button class="primary" id="di-dc-save">Save</button></div>
+        </div>
+
+        <div class="integ" id="integ-unifi">
+          <div class="integ-h"><span class="sv-ic net" data-svi="net"></span><span class="integ-t"><b>UniFi</b><span class="sub">DNS records and networks for Network → DNS; devices, ports and traffic for the Rack</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-unifi">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Network → DNS copies every change to the gateway's DNS records, and shows UniFi's networks,
+            DHCP ranges and devices on the IP map. The Rack tab reads the gateway, switches and access points: traffic, link speeds, PoE and which port each server is on. Make an API key on the UniFi console: <b>Settings → Control Plane → Integrations →
+            Create API Key</b>.</div>
+          <div class="row2b">
+            <div class="field"><label for="di-u-url">Console address</label><input id="di-u-url" spellcheck="false" placeholder="https://192.168.1.1"></div>
+            <div class="field"><label for="di-u-site">Site</label><input id="di-u-site" spellcheck="false" placeholder="default"></div>
+          </div>
+          <div class="field"><label for="di-u-key">API key</label><input id="di-u-key" type="password" autocomplete="off" spellcheck="false"></div>
+          <label class="check"><input type="checkbox" id="di-u-verify"> Check the console's HTTPS certificate</label>
+          <div class="sub" id="di-u-msg" style="font-size:12.5px;margin-bottom:6px"></div>
+          <div class="form-actions" style="justify-content:flex-end">
+            <button id="di-u-remove" class="danger" hidden>Disconnect</button>
+            <button id="di-u-test">Test</button><button class="primary" id="di-u-save">Save</button></div>
+        </div>
+
+        <div class="integ" id="integ-ups">
+          <div class="integ-h"><span class="sv-ic power" data-svi="power"></span><span class="integ-t"><b>UPS</b><span class="sub">Power use, battery, outlets and outages</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-ups">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Shows power use, battery, runtime, outlets and power outages on the Servers tab, read-only over
+            NUT (Network UPS Tools). For a UniFi UPS, turn on its NUT server in UniFi Network (the UPS's settings); other UPSes work
+            through any NUT server.</div>
+          <div class="field"><label for="ups-label">Display name</label><input id="ups-label" maxlength="60" spellcheck="false" placeholder="The model it reports, like UPS 2U Pro"></div>
+          <div class="row2b">
+            <div class="field"><label for="ups-host">Address</label><input id="ups-host" spellcheck="false" placeholder="192.168.1.50 or ups.example.lan"></div>
+            <div class="field"><label for="ups-name">NUT name</label><input id="ups-name" spellcheck="false" placeholder="Found for you"></div>
+            <div class="field"><label for="ups-user">Username <span class="sub">(if NUT asks for one)</span></label><input id="ups-user" spellcheck="false" autocomplete="off"></div>
+            <div class="field"><label for="ups-pass">Password</label><input id="ups-pass" type="password" autocomplete="new-password"></div>
+          </div>
+          <div class="sub" id="ups-msg" style="font-size:12.5px;margin-bottom:6px"></div>
+          <div class="form-actions" style="justify-content:flex-end">
+            <button id="ups-remove" class="danger" hidden>Disconnect</button>
+            <button id="ups-test">Test</button><button class="primary" id="ups-save">Save</button></div>
+        </div>
+
+        <div class="integ" id="integ-truenas">
+          <div class="integ-h"><span class="sv-ic storage" data-svi="storage"></span><span class="integ-t"><b>TrueNAS</b><span class="sub">Pools, disks, alerts, backup tasks and shares</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-truenas">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Pools, disks, alerts, backup tasks and shares on the Servers tab, read-only, for each
+            TrueNAS server you add (TrueNAS 25.04 or later). In TrueNAS, make a key from the user menu (top right) → <b>My API Keys</b>;
+            a user with the <b>Read-Only Administrator</b> privilege is enough. Always over HTTPS, as TrueNAS expects for API keys.
+            For the shutdown plan to turn a server off, add a full admin's key under <b>Shutdown Plan</b> in its settings.</div>
+          <div id="tn-list" class="tn-list"></div>
+          <button id="tn-add" type="button" style="margin-top:8px">+ Add a TrueNAS server</button>
+          <div id="tn-form" class="tn-form" hidden>
+            <div class="integ-sub" id="tn-f-title" style="margin-top:0">Add a TrueNAS server</div>
+            <div class="field"><label for="tn-label">Display name <span class="sub">(optional)</span></label><input id="tn-label" maxlength="60" spellcheck="false" placeholder="Its host name"></div>
+            <div class="row2b">
+              <div class="field"><label for="tn-host">Address</label><input id="tn-host" spellcheck="false" placeholder="nas.example.lan or 192.168.1.50:443"></div>
+              <div class="field"><label for="tn-user">Username <span class="sub">(the key's owner)</span></label><input id="tn-user" spellcheck="false" autocomplete="off" placeholder="truenas_admin"></div>
+            </div>
+            <div class="field"><label for="tn-key">API key</label><input id="tn-key" type="password" autocomplete="new-password" spellcheck="false"></div>
+            <label class="check"><input type="checkbox" id="tn-verify"> Check the certificate (leave off for TrueNAS's own self-signed one)</label>
+            <label class="check"><input type="checkbox" id="tn-often-off"> Often off: no alerts while it's off (one that wakes up for backups, say)</label>
+            <details class="tn-sd" id="tn-sd"><summary>Shutdown Plan <span class="sub" id="tn-sd-state">(optional)</span></summary>
+              <div class="note" style="margin:6px 0 8px">To let the shutdown plan turn this server off, paste an API key from a user with the
+                <b>Full Admin</b> privilege: TrueNAS lets only a full admin shut down. It's used for nothing else; the key above still does all the reading.
+                Leave this empty if the key above is already a full admin's.</div>
+              <div class="row2b">
+                <div class="field"><label for="tn-s-user">Username <span class="sub">(the key's owner)</span></label><input id="tn-s-user" spellcheck="false" autocomplete="off" placeholder="shutdown"></div>
+                <div class="field"><label for="tn-s-key">Shutdown API key</label><input id="tn-s-key" type="password" autocomplete="new-password" spellcheck="false"></div>
+              </div>
+              <label class="check" id="tn-s-clear-l" hidden><input type="checkbox" id="tn-s-clear"> Remove the saved shutdown key</label>
+            </details>
+            <div class="sub" id="tn-msg" style="font-size:12.5px;margin:6px 0"></div>
+            <div class="form-actions" style="justify-content:flex-end">
+              <button id="tn-remove" class="danger" hidden>Remove</button><span style="flex:1"></span>
+              <button id="tn-cancel">Cancel</button><button id="tn-test">Test</button><button class="primary" id="tn-save">Save</button></div>
+          </div>
+        </div>
+
+        <div class="integ" id="integ-pve">
+          <div class="integ-h"><span class="sv-ic host" data-svi="host"></span><span class="integ-t"><b>Proxmox</b><span class="sub">Nodes, VMs, containers and storage from Proxmox VE</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-pve">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Connect to one node of each cluster (it sees the whole cluster), or to each standalone node. With a cluster, add its other nodes under <b>Other nodes</b>, so it still connects when one is down. Super admins only.
+            <details class="pve-how"><summary>How to make the API token</summary>
+              <p class="sub">In the Proxmox web page, on a cluster's node (or on each standalone node: they don't share users):</p>
+              <ol>
+                <li><b>Role:</b> Datacenter → Permissions → <b>Roles</b> → Create. Name <code>HomeLabManager</code>, privileges
+                  <code>Sys.Audit</code> <code>VM.Audit</code> <code>Datastore.Audit</code> <code>VM.GuestAgent.Audit</code> <code>VM.PowerMgmt</code>
+                  <code>VM.Snapshot</code> <code>VM.Snapshot.Rollback</code> <code>Sys.PowerMgmt</code>. Leave out any you don't want the dashboard to do (the list under each connection says what each is for). Just looking: the built-in <b>PVEAuditor</b> role does, without VMs' IP addresses.</li>
+                <li><b>User:</b> Permissions → <b>Users</b> → Add. User name <code>homelabmgr</code>, realm <b>Proxmox VE authentication server</b> (pve). No password needed.</li>
+                <li><b>Token:</b> Permissions → <b>API Tokens</b> → Add. User <code>homelabmgr@pve</code>, token ID <code>dashboard</code>. Copy the secret it shows: it's shown only once.</li>
+                <li><b>Permission for the token:</b> Permissions → <b>Add → API Token Permission</b>. Path <code>/</code>, token <code>homelabmgr@pve!dashboard</code>, the role from step 1, Propagate on.
+                  <span class="warn-t">Give it to the token, not (only) the user:</span> a token made with <b>Privilege Separation</b> on (the default) gets none of its user's permissions.</li>
+              </ol>
+              <p class="sub">Or all of it on a node's shell, as root:</p>
+              <div class="cmd"><pre id="pve-cmds">pveum role add HomeLabManager -privs "Sys.Audit VM.Audit Datastore.Audit VM.GuestAgent.Audit VM.PowerMgmt VM.Snapshot VM.Snapshot.Rollback Sys.PowerMgmt"
+pveum user add homelabmgr@pve
+pveum user token add homelabmgr@pve dashboard --privsep 0
+pveum acl modify / -user homelabmgr@pve -role HomeLabManager</pre><button type="button" data-copy="pve-cmds">Copy</button></div>
+              <p class="sub">The token line prints its secret once. On Proxmox VE 8, use <code>VM.Monitor</code> instead of <code>VM.GuestAgent.Audit</code>.</p>
+            </details></div>
+          <div id="pve-list" class="tn-list"></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button id="pve-add" type="button">+ Add a connection</button><span style="flex:1"></span>
+            <label for="pve-days" class="sub" style="font-size:12.5px">Warn about snapshots older than</label>
+            <input id="pve-days" type="number" min="1" max="365" value="7" style="width:72px"><span class="sub" style="font-size:12.5px">days</span></div>
+          <div id="pve-form" class="tn-form" hidden>
+            <div class="integ-sub" id="pve-f-title" style="margin-top:0">Add a Connection</div>
+            <div class="row2b">
+              <div class="field"><label for="pve-url">Node address</label><input id="pve-url" spellcheck="false" placeholder="https://pve1.example.lan:8006"></div>
+              <div class="field"><label for="pve-label">Display name <span class="sub">(optional)</span></label><input id="pve-label" maxlength="60" spellcheck="false" placeholder="The cluster's or node's name"></div>
+            </div>
+            <div class="row2b">
+              <div class="field"><label for="pve-token">Token ID</label><input id="pve-token" spellcheck="false" autocomplete="off" placeholder="homelabmgr@pve!dashboard"></div>
+              <div class="field"><label for="pve-secret">Secret</label><input id="pve-secret" type="password" autocomplete="new-password" spellcheck="false"></div>
+            </div>
+            <div class="field"><label for="pve-alt">Other nodes <span class="sub">(optional: used when the node above doesn't answer)</span></label>
+              <div class="pve-alt-row"><input id="pve-alt" spellcheck="false" placeholder="pve2.example.lan, 192.168.1.12">
+                <button id="pve-find" type="button" title="Ask the cluster for its other nodes' addresses">Fill in from cluster</button></div></div>
+            <label class="check"><input type="checkbox" id="pve-verify"> Check the certificate (leave off for Proxmox's own self-signed one)</label>
+            <div class="sub" id="pve-msg" style="font-size:12.5px;margin:6px 0"></div>
+            <div class="form-actions" style="justify-content:flex-end">
+              <button id="pve-remove" class="danger" hidden>Remove</button><span style="flex:1"></span>
+              <button id="pve-cancel">Cancel</button><button id="pve-test">Test</button><button class="primary" id="pve-save">Save</button></div>
+          </div>
+        </div>
+
+        <div class="integ" id="integ-bmc">
+          <div class="integ-h"><span class="sv-ic hw" data-svi="hw"></span><span class="integ-t"><b>Server Hardware</b><span class="sub">Temperatures, fans, power and power buttons, from each server's IPMI or iDRAC</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-bmc">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Reads each server's management controller (BMC): Supermicro IPMI, Dell iDRAC, HPE iLO and others,
+            over <b>Redfish</b> (Supermicro X10 with BMC firmware 3.x or later, iDRAC 7/8 with firmware 2.40 or later, iDRAC 9), or
+            <b>IPMI over LAN</b> for older ones. Tie a server to its ESXi host and its hardware shows on that host's card. Reading needs a
+            BMC user with the <b>User</b> role; the power buttons need <b>Operator</b> or <b>Administrator</b>. Super admins only.</div>
+          <div class="note warn-t" id="bmc-notool" hidden style="margin-bottom:8px">ipmitool isn't installed on this dashboard's VM, so only Redfish works. It's installed with the next update, or by hand: <code>sudo apt install ipmitool</code></div>
+          <div id="bmc-list" class="tn-list"></div>
+          <button id="bmc-add" type="button" style="margin-top:8px">+ Add a server</button>
+          <div id="bmc-form" class="tn-form" hidden>
+            <div class="integ-sub" id="bmc-f-title" style="margin-top:0">Add a Server</div>
+            <div class="row2b">
+              <div class="field"><label for="bmc-label">Display name <span class="sub">(optional)</span></label><input id="bmc-label" maxlength="60" spellcheck="false" placeholder="The ESXi host's name"></div>
+              <div class="field"><label for="bmc-link">Show it</label><select id="bmc-link"></select></div>
+            </div>
+            <div class="row2b">
+              <div class="field"><label for="bmc-host">BMC address</label><input id="bmc-host" spellcheck="false" placeholder="ipmi-server1.example.lan or 192.168.1.60"></div>
+              <div class="field"><label for="bmc-proto">Connect with</label><select id="bmc-proto">
+                <option value="auto">Redfish, else IPMI</option><option value="redfish">Redfish only</option><option value="ipmi">IPMI over LAN only</option></select></div>
+            </div>
+            <div class="row2b">
+              <div class="field"><label for="bmc-user">Username</label><input id="bmc-user" spellcheck="false" autocomplete="off" placeholder="ADMIN or root"></div>
+              <div class="field"><label for="bmc-pass">Password</label><input id="bmc-pass" type="password" autocomplete="new-password" spellcheck="false"></div>
+            </div>
+            <label class="check"><input type="checkbox" id="bmc-verify"> Check the certificate (leave off for the BMC's own self-signed one)</label>
+            <div class="sub" id="bmc-msg" style="font-size:12.5px;margin:6px 0"></div>
+            <div class="form-actions" style="justify-content:flex-end">
+              <button id="bmc-remove" class="danger" hidden>Remove</button><span style="flex:1"></span>
+              <button id="bmc-cancel">Cancel</button><button id="bmc-test">Test</button><button class="primary" id="bmc-save">Save</button></div>
+          </div>
+        </div>
+
+        <div class="integ" id="integ-mail">
+          <div class="integ-h"><span class="sv-ic web" data-svi="mail"></span><span class="integ-t"><b>Email</b><span class="sub">The outgoing mail server, for the weekly summary (Monitoring → Weekly Summary)</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-mail">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Your email provider's outgoing (SMTP) server, or a mail relay on your network. Most providers want an
+            <b>app password</b> here, made in their account settings, rather than your normal one. Super admins only.</div>
+          <div id="ml-show" class="tn-list"></div>
+          <div id="ml-form" class="tn-form" hidden>
+            <div class="row2b">
+              <div class="field"><label for="ml-host">Mail server</label><input id="ml-host" spellcheck="false" placeholder="smtp.example.com"></div>
+              <div class="field"><label for="ml-sec">Security</label><select id="ml-sec">
+                <option value="starttls">STARTTLS (port 587)</option><option value="ssl">SSL/TLS (port 465)</option><option value="none">None (a relay on your network)</option></select></div>
+            </div>
+            <div class="row2b">
+              <div class="field"><label for="ml-port">Port</label><input id="ml-port" inputmode="numeric" maxlength="5" placeholder="587"></div>
+              <div class="field"><label for="ml-user">Username <span class="sub">(empty: no sign-in)</span></label><input id="ml-user" spellcheck="false" autocomplete="off" placeholder="you@example.com"></div>
+            </div>
+            <div class="row2b">
+              <div class="field"><label for="ml-pass">Password</label><input id="ml-pass" type="password" autocomplete="new-password" spellcheck="false"></div>
+              <div class="field"><label for="ml-from">Send from</label><input id="ml-from" spellcheck="false" placeholder="homelab@example.com"></div>
+            </div>
+            <div class="field"><label for="ml-to">Send to <span class="sub">(one or more, separated by commas)</span></label><input id="ml-to" spellcheck="false" placeholder="you@example.com"></div>
+            <div class="sub" id="ml-msg" style="font-size:12.5px;margin:6px 0"></div>
+            <div class="form-actions" style="justify-content:flex-end">
+              <button id="ml-remove" class="danger" hidden>Remove</button><span style="flex:1"></span>
+              <button id="ml-cancel">Cancel</button><button id="ml-test">Send test email</button><button class="primary" id="ml-save">Save</button></div>
+          </div>
+        </div>
+
+        <div class="integ" id="integ-plex">
+          <div class="integ-h"><span class="sv-ic web" data-svi="play"></span><span class="integ-t"><b>Plex</b><span class="sub">What's playing, who's watching, and a week of playback in the weekly summary</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-plex">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Read from your Plex server on your network. Sign in with the Plex account that owns the server: the dashboard
+            gets its own access, listed under <b>Authorized Devices</b> in Plex, where you can remove it at any time. Super admins only.</div>
+          <div id="px-show" class="tn-list"></div>
+          <div id="px-form" class="tn-form" hidden>
+            <div class="row2b">
+              <div class="field"><label for="px-url">Plex server</label><input id="px-url" spellcheck="false" placeholder="http://192.168.1.20:32400"></div>
+              <div class="field"><label for="px-vm">Runs on <span class="sub">(its Now Playing shows on that VM's card)</span></label><select id="px-vm"></select></div>
+            </div>
+            <label class="check" id="px-verify-l" hidden><input type="checkbox" id="px-verify"> Check its certificate</label>
+            <div class="px-acct" id="px-acct"></div>
+            <div class="sub" id="px-msg" style="font-size:12.5px;margin:6px 0"></div>
+            <div class="form-actions" style="justify-content:flex-end">
+              <button id="px-remove" class="danger" hidden>Remove</button><span style="flex:1"></span>
+              <button id="px-cancel">Cancel</button><button id="px-test">Test</button><button id="px-signin">Sign in with Plex</button><button class="primary" id="px-save">Save</button></div>
+          </div>
+        </div>
+
+        <div class="integ" id="integ-veeam">
+          <div class="integ-h"><span class="sv-ic backup" data-svi="backup"></span><span class="integ-t"><b>Veeam Backup &amp; Replication</b><span class="sub">Backup jobs and each VM's last backup</span></span><span class="sp"></span><span class="badge b-muted integ-st" id="integ-st-veeam">Not set up</span></div>
+          <div class="note" style="margin-bottom:8px">Backup jobs, each VM's last backup and the configuration backup on the Servers tab, read on the
+            Windows VM Veeam runs on, through Veeam's own PowerShell module, so it works with the free Community Edition.
+            Add that VM on the Servers tab first; if it was already there, <b>Re-run setup</b> on it once.</div>
+          <div class="field"><label for="vb-host">Veeam server</label><select id="vb-host"></select></div>
+          <div class="sub" id="vb-msg" style="font-size:12.5px;margin:6px 0"></div>
+          <div class="form-actions" style="justify-content:flex-end">
+            <button id="vb-remove" class="danger" hidden>Disconnect</button>
+            <button class="primary" id="vb-save">Save</button></div>
+        </div>
+      </section>
+      <section data-tab="tailscale">
+        <h4>Remote Access</h4>
+        <div id="ts-main"></div>
+      </section>
+      <section data-tab="dns">
+        <h4>DNS Zones</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic dns" data-svi="dns"></span><span class="integ-t"><b>Zones</b><span class="sub">Your own domains, managed on Network → DNS</span></span><span class="sp"></span></div>
+          <div class="note" style="margin-bottom:8px">Separate them with spaces (for example <i>home.lan lab.lan</i>). Records in other
+            zones on the DC or UniFi are left alone.</div>
+          <div class="field"><label for="dz-zones">Zones</label><input id="dz-zones" spellcheck="false" placeholder="example.lan"></div>
+          <div class="integ-foot"><button class="primary" id="dz-save">Save</button></div>
+        </div>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic net" data-svi="net"></span><span class="integ-t"><b>Networks</b><span class="sub">Which networks show on Network → DNS</span></span><span class="sp"></span></div>
+          <div class="note" style="margin-bottom:10px">Untick the ones you don't need to see, like DHCP-only networks. Hidden ones stay one
+            click away (<b>hidden</b> at the end of the list), and their records stay under All records.</div>
+          <div class="dz-nets" id="dz-nets"></div>
+        </div>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic reset" data-svi="reset"></span><span class="integ-t"><b>Start Over</b><span class="sub">Empty the dashboard's list of records</span></span><span class="sp"></span></div>
+          <div class="note" style="margin-bottom:8px">For example to bring them in again from the DC. Nothing on the DC or UniFi is changed.
+            Subnets and zones stay.</div>
+          <div class="integ-foot"><button class="danger" id="dz-clear">Empty the list</button></div>
+        </div>
+      </section>
+      <section data-tab="home">
+        <h4>Apps Page</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic apps" data-svi="apps"></span><span class="integ-t"><b>Apps Page</b><span class="sub">How the Apps tab shows your links</span></span><span class="sp"></span></div>
+        <div class="field"><label>Layout</label>
+          <div class="hm-layouts" role="radiogroup" aria-label="Layout">
+            <label><input type="radio" name="hm-layout" value="icons"><span class="hm-lp lp-icons" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+              <b>Icons</b><span class="sub">One grid, like a phone's home screen</span></label>
+            <label><input type="radio" name="hm-layout" value="groups"><span class="hm-lp lp-groups" aria-hidden="true"><em><i></i><i></i><i></i></em><em><i></i><i></i><i></i></em></span>
+              <b>Groups</b><span class="sub">Icons sorted into cards you name</span></label>
+            <label><input type="radio" name="hm-layout" value="tiles"><span class="hm-lp lp-tiles" aria-hidden="true"><s></s><i></i><i></i><i></i><i></i></span>
+              <b>Tiles</b><span class="sub">Search, pinned links and addresses</span></label>
+          </div></div>
+        <label class="check"><input type="checkbox" id="hm-opt-status"> Show whether each link is answering (a green or orange dot)</label>
+        <label class="check"><input type="checkbox" id="hm-opt-newtab"> Open links in a new browser tab</label>
+        <span class="hint" style="display:block;margin-top:6px">Add, change and arrange links on the Apps tab with <b>Edit</b>. Changes here save as you make them.</span>
+        </div>
+      </section>
+      <section data-tab="appearance">
+        <h4>Appearance</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic palette" data-svi="palette"></span><span class="integ-t"><b>Theme</b><span class="sub">How the whole dashboard looks, for everyone who signs in</span></span><span class="sp"></span></div>
+          <div class="th-pick" role="radiogroup" aria-label="Theme">
+            <label class="th-opt"><input type="radio" name="br-theme" value="default"><span class="th-prev def" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="th-t"><b>Default</b><span class="sub">Solid dark panels</span></span></label>
+            <label class="th-opt"><input type="radio" name="br-theme" value="glass"><span class="th-prev glass" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="th-t"><b>Frosted Glass</b><span class="sub">See-through panels over soft colour</span></span></label>
+          </div>
+          <div class="note" style="margin-top:10px">Changes save as you pick them.</div>
+        </div>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic apps" data-svi="tabs"></span><span class="integ-t"><b>Tabs</b><span class="sub">Which tabs show along the top, for everyone who signs in</span></span><span class="sp"></span></div>
+          <div class="tab-opts">
+            <div class="mo-row"><label for="tab-on-apps"><b>Apps</b> <span class="sub">Your links to the apps you run</span></label><span class="sp"></span><input type="checkbox" class="mo-switch" id="tab-on-apps" data-tab-on="apps" checked></div>
+            <div class="mo-row"><label for="tab-on-network"><b>Network</b> <span class="sub">DNS and Sites</span></label><span class="sp"></span><input type="checkbox" class="mo-switch" id="tab-on-network" data-tab-on="network" checked></div>
+            <div class="mo-row"><label for="tab-on-rack"><b>Rack</b> <span class="sub">A drawing of your rack, with live readings</span></label><span class="sp"></span><input type="checkbox" class="mo-switch" id="tab-on-rack" data-tab-on="rack"></div>
+          </div>
+          <div class="note" style="margin-top:10px">Hiding a tab keeps everything in it: turn it back on and it's all still there. Dashboard, Servers and Monitoring always show.</div>
+        </div>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic palette" data-svi="palette"></span><span class="integ-t"><b>Name</b><span class="sub">Shown in the title bar, on the sign-in page and in the browser tab</span></span><span class="sp"></span></div>
+          <div class="field"><label for="br-name">Name</label><input id="br-name" maxlength="40" spellcheck="false"></div>
+          <div class="integ-foot"><button class="primary" id="br-save">Save</button></div>
+        </div>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic palette" data-svi="palette"></span><span class="integ-t"><b>Logo</b><span class="sub">The picture in the title bar, on the sign-in page and as the app icon</span></span><span class="sp"></span></div>
+        <div class="field"><label>Logo</label>
+          <div class="br-logo-row">
+            <img id="br-preview" data-brand-logo src="logo.svg" alt="">
+            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
+              <div style="display:flex;gap:8px"><button id="br-upload">Upload a picture…</button>
+                <button class="ghost" id="br-reset">Use the default logo</button></div>
+              <span class="sub" style="font-size:12px">PNG, JPEG, GIF or WebP, up to 1 MB. Square pictures look best.</span>
+            </div>
+            <input type="file" id="br-file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+          </div></div>
+        </div>
+      </section>
+      <section data-tab="users">
+        <h4>Users</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic users" data-svi="users"></span><span class="integ-t"><b>Accounts</b><span class="sub">Who can sign in to the dashboard</span></span><span class="sp"></span><span class="badge b-muted" id="u-count"></span></div>
+          <div class="note" style="margin-bottom:10px"><span id="u-note">Everyone can see everything and work on the VMs. Super admins can also manage accounts, saved credentials, backups, upgrades, the web address, HTTPS and remote access.</span></div>
+          <ul class="credlist" id="u-list"></ul>
+          <div class="integ-foot"><button class="primary" id="u-add-btn" hidden>+ Add account</button></div>
+        </div>
+      </section>
+      <section data-tab="backup">
+        <h4>Backup</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic backup" data-svi="backup"></span><span class="integ-t"><b>Download or Restore</b><span class="sub">One encrypted file to rebuild the dashboard from</span></span><span class="sp"></span></div>
+        <div class="note" style="margin-bottom:8px">One encrypted file with your VMs, default settings, saved credentials, the vCenter connection
+          and the dashboard's SSH key, so a rebuilt dashboard can pick up where this one left off without re-running setup on every VM.
+          Accounts and passwords aren't in it. Keep the passphrase somewhere safe: without it the file can't be opened.</div>
+        <div class="row2b">
+          <div class="field"><label for="b-pass">Backup passphrase <span class="sub">(8+ characters)</span></label>
+            <input id="b-pass" type="password" autocomplete="new-password"></div>
+          <div class="field"><label for="b-pw">Your password, to confirm</label>
+            <input id="b-pw" type="password" autocomplete="current-password"></div>
+        </div>
+        <div class="integ-foot">
+          <input type="file" id="b-file" accept=".bin,application/octet-stream" hidden>
+          <button id="b-restore">Restore from a backup…</button>
+          <button class="primary" id="b-download">Download backup</button>
+        </div>
+        </div>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic backup" data-svi="backup"></span><span class="integ-t"><b>Automatic Backups</b><span class="sub">A copy on a share, like a folder on your NAS, on a schedule</span></span><span class="sp"></span><span class="badge b-muted" id="ab-badge"></span></div>
+          <div id="ab-auto-box"><div class="sub"><span class="spin"></span> Loading…</div></div>
+        </div>
+      </section>
+      <section data-tab="credentials">
+        <h4>Saved Credentials</h4>
+        <div class="integ">
+          <div class="integ-h"><span class="sv-ic key" data-svi="key"></span><span class="integ-t"><b>Saved Credentials</b><span class="sub">Logins for adding VMs and running setup on them</span></span><span class="sp"></span><span class="badge b-muted" id="c-count"></span></div>
+        <div class="note" style="margin-bottom:10px">Stored on the dashboard's VM, readable only by the dashboard. Passwords are never shown again.</div>
+        <ul class="credlist" id="c-list"></ul>
+        <div class="integ-sub">Add Credentials</div>
+        <div class="seg" role="radiogroup" aria-label="Credentials for">
+          <label><input type="radio" name="c-os" value="linux" checked><span class="os-ico" data-osi="linux"></span>Linux</label>
+          <label><input type="radio" name="c-os" value="windows"><span class="os-ico" data-osi="windows"></span>Windows</label>
+        </div>
+        <div class="row2b">
+          <div class="field"><label for="c-name">Name</label><input id="c-name" maxlength="40" placeholder="My admin login"></div>
+          <div class="field" id="c-domain-row"><label for="c-domain">Domain <span class="sub">(blank for local)</span></label><input id="c-domain" spellcheck="false" autocomplete="off" placeholder="example.lan"></div>
+          <div class="field"><label for="c-user">Username</label><input id="c-user" spellcheck="false" autocomplete="off"></div>
+          <div class="field"><label for="c-pass">Password</label><input id="c-pass" type="password" autocomplete="new-password"></div>
+          <div class="field" id="c-sudo-row"><label for="c-sudo">sudo password <span class="sub">(if different)</span></label><input id="c-sudo" type="password" autocomplete="new-password"></div>
+        </div>
+        <div class="integ-foot"><button class="primary" id="c-add">Save credentials</button></div>
+        </div>
+      </section>
+    </div>
+    </div><!-- .settings-layout -->
+  </div>
+
+</div><!-- #settings-view -->
+
+</div><!-- #app -->
+
+<!-- job log -->
+<div class="modal" id="log-modal">
+  <div class="modal-box log">
+    <div class="modal-head">
+      <div class="mh-t"><span class="sv-ic mh-ic term" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></span><strong id="m-title"></strong> <span class="sub" id="m-status"></span></div>
+      <button data-close="log-modal">Close</button>
+    </div>
+    <pre id="m-log"></pre>
+  </div>
+</div>
+
+<!-- add VM -->
+<div class="modal" id="add-modal">
+  <div class="modal-box form">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic vm" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><strong id="add-title">Add a VM</strong></div><button data-close="add-modal">Cancel</button></div>
+    <form class="modal-body" id="add-form" autocomplete="off">
+      <div id="add-only">
+        <div class="seg" role="radiogroup" aria-label="Operating system">
+          <label><input type="radio" name="f-os" value="linux" checked><span class="os-ico" data-osi="linux"></span>Linux</label>
+          <label><input type="radio" name="f-os" value="windows"><span class="os-ico" data-osi="windows"></span>Windows</label>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="f-host">Hostname, FQDN or IP</label>
+            <input id="f-host" placeholder="server.example.lan" spellcheck="false"></div>
+          <div class="field"><label for="f-port">SSH port</label>
+            <input id="f-port" type="number" min="1" max="65535" value="22"></div>
+        </div>
+        <div class="field"><label for="f-name">Friendly name <span class="sub">(optional)</span></label>
+          <input id="f-name" maxlength="40" placeholder="Example server"></div>
+        <label class="check" id="f-skip-row"><input type="checkbox" id="f-skip"> Already set up (I ran the setup script on it myself)</label>
+      </div>
+      <div id="cred-fields">
+        <div class="field"><label for="f-cred">Log in with</label>
+          <select id="f-cred"></select></div>
+        <div id="cred-new">
+          <div class="field" id="f-domain-row"><label for="f-domain">Domain <span class="sub">(blank for a local account)</span></label>
+            <input id="f-domain" autocomplete="off" spellcheck="false" placeholder="example.lan"></div>
+          <div class="field"><label for="f-user" id="f-user-label">SSH username on that VM</label>
+            <input id="f-user" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="f-pass">Password</label>
+            <input id="f-pass" type="password" autocomplete="new-password"></div>
+          <div class="field" id="f-sudo-row"><label for="f-sudo">sudo password <span class="sub">(leave blank if it's the same)</span></label>
+            <input id="f-sudo" type="password" autocomplete="new-password"></div>
+          <div class="inline-check" style="margin-bottom:12px"><input type="checkbox" id="f-save">
+            <label for="f-save">Save these as</label>
+            <input id="f-save-name" maxlength="40" placeholder="e.g. my admin login" style="flex:1"></div>
+        </div>
+        <div class="note" id="note-linux">The dashboard logs in once with these to create a locked-down <b>homelabmgr</b> user and install
+          three small helper scripts. <a href="#" id="see-setup" target="_blank">See exactly what it installs.</a></div>
+        <div class="note" id="note-win">Use an account that's an administrator on that server. The dashboard logs in once
+          to create a standard (non-admin) <b>homelabmgr</b> user that can only log in with the dashboard's key, plus a
+          scheduled task that checks Windows Update every 4 hours. Nothing gets installed or changed otherwise.</div>
+      </div>
+      <details id="windows-prep" style="margin-bottom:10px" open>
+        <summary>Before You Add It: Turn On OpenSSH Server</summary>
+        <div class="note" style="margin-top:8px">Windows VMs are shown read-only: pending Windows updates, health,
+          time and DNS (no update buttons). To get a Windows Server 2019 or newer VM ready, run this once in an
+          <b>admin PowerShell</b> on that VM. It turns on Windows' built-in OpenSSH Server:
+          <div class="cmd"><code id="win-cmd" style="white-space:pre">Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service sshd -StartupType Automatic
+if (Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue) { Set-NetFirewallRule -Name OpenSSH-Server-In-TCP -Enabled True -Profile Any } else { New-NetFirewallRule -Name OpenSSH-Server-In-TCP -DisplayName "OpenSSH Server (sshd)" -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow -Profile Any }</code><button type="button" data-copy="win-cmd">Copy</button></div>
+          <div style="margin-top:6px">The last line should show <b>Enabled: True</b> (the firewall rule for port 22).
+          If the first line says it's already installed, that's fine. Then add the VM here with an admin login.
+          On a domain controller, the dashboard's user becomes a domain account.</div>
+        </div>
+      </details>
+      <details id="manual-setup">
+        <summary>VM Doesn't Allow Password Logins?</summary>
+        <div class="note" style="margin-top:8px">Run this on the VM, then add it here with <b>Already set up</b> ticked.
+          The link works for 30 minutes; sudo will ask for your password on the VM.
+          <div class="cmd"><code id="setup-cmd"></code><button type="button" data-copy="setup-cmd">Copy</button></div>
+        </div>
+      </details>
+      <div class="form-actions"><button type="submit" class="primary" id="f-submit">Add and set up</button></div>
+    </form>
+  </div>
+</div>
+<!-- rename -->
+<div class="modal" id="rename-modal">
+  <div class="modal-box confirm">
+    <form class="modal-body" id="rename-form">
+      <h3 class="mh-t"><span class="sv-ic mh-ic vm" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></span><span id="r-title">Rename</span></h3>
+      <div class="field"><label for="r-name">Friendly name <span class="sub">(leave empty to show the hostname)</span></label>
+        <input id="r-name" maxlength="40"></div>
+      <div class="form-actions"><button type="button" data-close="rename-modal">Cancel</button><button type="submit" class="primary">Save</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Sites: add / edit a site -->
+<!-- DNS: add or change a record -->
+<div class="modal" id="dn-rec-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic dns" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 7.5h.01"/></svg></span><strong id="dr-title">Add Record</strong></div><button type="button" data-close="dn-rec-modal">Cancel</button></div>
+    <form class="modal-body" id="dn-rec-form" autocomplete="off">
+      <div class="seg" role="radiogroup" aria-label="Kind">
+        <label><input type="radio" name="dr-type" value="A" checked> Host (A)</label>
+        <label><input type="radio" name="dr-type" value="CNAME"> Alias (CNAME)</label></div>
+      <div class="field"><label for="dr-name">Name</label>
+        <div class="dr-name-row"><input id="dr-name" spellcheck="false" placeholder="server"><span class="dr-dot">.</span><select id="dr-zone" aria-label="Zone"></select></div></div>
+      <div class="field" id="dr-ip-field"><label for="dr-ip">IP address</label><input id="dr-ip" spellcheck="false" inputmode="decimal" placeholder="192.168.1.50">
+        <div class="sub dr-hint" id="dr-ip-hint"></div></div>
+      <div class="field" id="dr-target-field" hidden><label for="dr-target">Points to</label><input id="dr-target" spellcheck="false" placeholder="server.example.lan" list="dr-names"><datalist id="dr-names"></datalist></div>
+      <label class="check" id="dr-ptr-row"><input type="checkbox" id="dr-ptr" checked> Also add the reverse (PTR) record on the DC</label>
+      <div class="field"><label for="dr-note">Note <span class="sub">(only kept here)</span></label><input id="dr-note" maxlength="80" placeholder="What it is"></div>
+      <div class="sub" id="dr-where" style="font-size:12px;margin-bottom:10px"></div>
+      <div class="form-actions" style="justify-content:space-between">
+        <button type="button" class="ghost danger" id="dr-delete">Delete record</button>
+        <button type="submit" class="primary" id="dr-save">Add record</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- DNS: add or change a subnet -->
+<div class="modal" id="dn-sub-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic net" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-2h14v2"/></svg></span><strong id="ds-title">Add Subnet</strong></div><button type="button" data-close="dn-sub-modal">Cancel</button></div>
+    <form class="modal-body" id="dn-sub-form" autocomplete="off">
+      <div class="sub" id="ds-unifi" style="font-size:12.5px;margin-bottom:10px" hidden>From UniFi: its gateway, VLAN and DHCP range come from there.
+        You can give it your own name.</div>
+      <div class="row2b">
+        <div class="field"><label for="ds-cidr">Subnet</label><input id="ds-cidr" spellcheck="false" placeholder="192.168.1.0/24"></div>
+        <div class="field"><label for="ds-name">Name</label><input id="ds-name" maxlength="40" placeholder="Main network"></div>
+        <div class="field"><label for="ds-gw">Gateway</label><input id="ds-gw" spellcheck="false" placeholder="192.168.1.1"></div>
+        <div class="field"><label for="ds-vlan">VLAN</label><input id="ds-vlan" inputmode="numeric" placeholder="none"></div>
+      </div>
+      <div class="field"><label for="ds-dhcp">DHCP ranges</label><textarea id="ds-dhcp" rows="2" spellcheck="false" placeholder="192.168.1.100-192.168.1.200"></textarea>
+        <div class="sub" style="font-size:12px">One per line, first and last address.</div></div>
+      <label class="check"><input type="checkbox" id="ds-hide"> Hide from the list of networks up top</label>
+      <div class="form-actions" style="justify-content:space-between">
+        <button type="button" class="ghost danger" id="ds-delete">Delete subnet</button>
+        <button type="submit" class="primary" id="ds-save">Add subnet</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- DNS: the phone's network picker -->
+<div class="modal" id="dn-pick-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic net" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><strong>Show</strong></div><button type="button" data-close="dn-pick-modal">Close</button></div>
+    <div class="modal-body" id="dp-body"></div>
+  </div>
+</div>
+
+<!-- DNS: differences with the linked servers -->
+<div class="modal" id="dn-diff-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic dns" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></span><strong>Differences</strong></div><span class="sp"></span>
+      <button type="button" id="dd-refresh" class="ghost">Check again</button><button type="button" data-close="dn-diff-modal">Close</button></div>
+    <div class="modal-body" id="dd-body"></div>
+  </div>
+</div>
+
+<!-- DNS: history -->
+<div class="modal" id="dn-hist-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic dns" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><strong>DNS History</strong></div><button type="button" data-close="dn-hist-modal">Close</button></div>
+    <div class="modal-body" id="dh-body"></div>
+  </div>
+</div>
+
+<!-- Apps: add or change a link -->
+<div class="modal" id="link-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic apps" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><strong id="lk-title">Add Link</strong></div><button type="button" data-close="link-modal">Cancel</button></div>
+    <form class="modal-body" id="link-form" autocomplete="off">
+      <div class="lk-icon-row">
+        <span class="hm-icon lk-preview" id="lk-preview"></span>
+        <div class="lk-icon-side">
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="lk-upload">Upload your own icon…</button>
+            <button type="button" class="ghost" id="lk-noupload" hidden>Use a built-in icon</button></div>
+          <span class="sub" style="font-size:12px">Any picture (PNG, JPEG, WebP, SVG…). It fills the icon; square pictures fit best. Or pick a built-in icon and color:</span>
+        </div>
+        <input type="file" id="lk-file" accept="image/*" hidden>
+      </div>
+      <div class="lk-glyphs" id="lk-glyphs" role="radiogroup" aria-label="Built-in icon"></div>
+      <div class="lk-colors" id="lk-colors" role="radiogroup" aria-label="Color"></div>
+      <div class="field"><label for="lk-name">Name</label><input id="lk-name" maxlength="40" spellcheck="false"></div>
+      <div class="field"><label for="lk-url">Address</label><input id="lk-url" placeholder="https://server.example.lan  or  192.168.1.50:8080" spellcheck="false"></div>
+      <div class="field" id="lk-group-field"><label for="lk-group">Group</label><select id="lk-group"></select></div>
+      <label class="check" id="lk-pin-row"><input type="checkbox" id="lk-pinned"> Pin to the top</label>
+      <label class="check"><input type="checkbox" id="lk-monitor"> Monitor: alert when it stops answering</label>
+      <div class="form-actions" style="justify-content:space-between">
+        <button type="button" class="ghost danger" id="lk-delete">Delete link</button>
+        <button type="submit" class="primary" id="lk-save">Add link</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Apps: name a group -->
+<div class="modal" id="group-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic apps" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><strong id="gp-title">Add Group</strong></div><button type="button" data-close="group-modal">Cancel</button></div>
+    <form class="modal-body" id="group-form" autocomplete="off">
+      <div class="field"><label for="gp-name">Name</label><input id="gp-name" maxlength="40" spellcheck="false" placeholder="Media"></div>
+      <div class="form-actions" style="justify-content:space-between">
+        <button type="button" class="ghost danger" id="gp-delete">Delete group</button>
+        <button type="submit" class="primary" id="gp-save">Add group</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="site-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic web" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></span><strong id="st-title">Add a Site</strong></div><button type="button" data-close="site-modal">Cancel</button></div>
+    <form class="modal-body" id="site-form" autocomplete="off">
+      <div class="field"><label for="st-name">Address</label>
+        <input id="st-name" placeholder="example.home.lan" spellcheck="false">
+        <div class="sub st-hint" id="st-name-hint"></div></div>
+      <div class="row2">
+        <div class="field"><label for="st-host">Forward to</label>
+          <input id="st-host" placeholder="192.168.1.50  (or paste http://192.168.1.50:8080)" spellcheck="false"></div>
+        <div class="field"><label for="st-port">Port</label><input id="st-port" inputmode="numeric" placeholder="8080"></div>
+      </div>
+      <div class="st-detect" id="st-detect"></div>
+      <details id="st-more"><summary>More Options</summary>
+        <label class="check"><input type="checkbox" id="st-https"> The server uses HTTPS itself
+          <span class="sub">(found automatically; its own certificate is accepted)</span></label>
+        <label class="check"><input type="checkbox" id="st-lan" checked> Only reachable from my network</label>
+      </details>
+      <div class="form-actions"><button type="submit" class="primary" id="st-save">Add site</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Users: change your password -->
+<div class="modal" id="pw-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic key" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></span><strong>Change Your Password</strong></div><button type="button" data-close="pw-modal">Cancel</button></div>
+    <form class="modal-body" id="u-mine" autocomplete="off">
+      <div class="field"><label for="u-cur">Current password</label><input id="u-cur" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="u-new">New password</label><input id="u-new" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="u-new2">Confirm new password</label><input id="u-new2" type="password" autocomplete="new-password"></div>
+      <div class="form-actions" style="justify-content:space-between;align-items:center">
+        <span class="sub" style="font-size:12px">Signs you out everywhere else.</span><button class="primary" type="submit">Change password</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Users: add an account (super admins) -->
+<div class="modal" id="acct-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic users" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg></span><strong>Add an Account</strong></div><button type="button" data-close="acct-modal">Cancel</button></div>
+    <form class="modal-body" id="u-add" autocomplete="off">
+      <div class="field"><label for="u-name">Username</label><input id="u-name" maxlength="32" spellcheck="false" autocomplete="off"></div>
+      <div class="field"><label for="u-pw">Password</label><input id="u-pw" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="u-pw2">Confirm password</label><input id="u-pw2" type="password" autocomplete="new-password"></div>
+      <label class="check" style="margin-bottom:2px"><input type="checkbox" id="u-super"> Super admin</label>
+      <div class="sub" style="font-size:12px;margin:0 0 12px 26px">Can also add and delete accounts and reset anyone's password.</div>
+      <div class="form-actions"><button class="primary" type="submit">Add account</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- about & updates -->
+<div class="modal" id="about-modal">
+  <div class="modal-box about">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic web" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></span><strong>About &amp; Updates</strong></div><button data-close="about-modal">Close</button></div>
+    <div class="modal-body">
+      <div style="display:flex;align-items:center;gap:14px">
+        <img data-brand-logo src="logo.svg" alt="" style="height:64px">
+        <div><h3 data-brand-name>HomeLab Manager</h3><div class="sub">Version <b id="ab-ver">__VERSION__</b><span id="ab-stage"></span><span id="ab-runs"></span></div></div>
+      </div>
+      <h4>What's in This Version</h4>
+      <div class="changes" id="ab-changes"></div>
+      <h4>Updates</h4>
+      <div id="ab-upgrade"></div>
+    </div>
+  </div>
+</div>
+
+<!-- in-page confirmation (replaces the browser's confirm pop-up) -->
+<div class="modal qs-modal" id="qs-modal" role="dialog" aria-modal="true" aria-label="Search">
+  <div class="modal-box qs-box">
+    <div class="qs-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="qs-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search VMs, servers, apps, settings…" aria-controls="qs-list" aria-activedescendant="">
+      <button type="button" class="ghost sm qs-x" id="qs-close" aria-label="Close">Esc</button></div>
+    <div class="qs-list" id="qs-list" role="listbox"></div>
+    <div class="qs-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span></div>
+  </div>
+</div>
+
+<div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="c-title">
+  <div class="modal-box confirm">
+    <div class="modal-body">
+      <h3 class="mh-t"><span class="sv-ic mh-ic attn" id="c-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg></span><span id="c-title"></span></h3>
+      <div class="c-msg" id="c-msg"></div>
+      <div class="form-actions">
+        <button type="button" id="c-cancel">Cancel</button>
+        <button type="button" id="c-ok" class="primary">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="js/core.js?v=__VERSION__"></script>
+<script src="js/home.js?v=__VERSION__"></script>
+<!-- one file per tab; each registers itself with App.registerTab() -->
+<script src="js/cards.js?v=__VERSION__"></script>
+<script src="js/vcenter.js?v=__VERSION__"></script>
+<script src="js/vms.js?v=__VERSION__"></script>
+<script src="js/ups.js?v=__VERSION__"></script>
+<script src="js/truenas.js?v=__VERSION__"></script>
+<script src="js/bmc.js?v=__VERSION__"></script>
+<script src="js/pve.js?v=__VERSION__"></script>
+<script src="js/mail.js?v=__VERSION__"></script>
+<script src="js/plex.js?v=__VERSION__"></script>
+<script src="js/veeam.js?v=__VERSION__"></script>
+<script src="js/servers.js?v=__VERSION__"></script>
+<script src="js/rack.js?v=__VERSION__"></script>
+<script src="js/sites.js?v=__VERSION__"></script>
+<script src="js/dns.js?v=__VERSION__"></script>
+<script src="js/network.js?v=__VERSION__"></script>
+<script src="js/qr.js?v=__VERSION__"></script>
+<script src="js/monitoring.js?v=__VERSION__"></script>
+<script src="js/remote.js?v=__VERSION__"></script>
+<script src="js/dashboard.js?v=__VERSION__"></script>
+<script src="js/search.js?v=__VERSION__"></script>
+</body>
+</html>

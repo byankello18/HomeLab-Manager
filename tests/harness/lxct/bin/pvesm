@@ -1,0 +1,2 @@
+#!/bin/bash
+printf "Name Type Status\nlocal dir active\nlocal-lvm lvmthin active\n"

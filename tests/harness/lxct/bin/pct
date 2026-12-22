@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "pct $*" >> /tmp/lxct/log
+case "$1" in status) exit 1;; start) [ -n "$FAILSTART" ] && { echo "startup for container '$2' failed" >&2; exit 1; };; esac
+exit 0

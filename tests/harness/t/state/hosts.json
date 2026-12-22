@@ -1,0 +1,40 @@
+[
+ {
+  "host": "nginx.example.home",
+  "port": 22,
+  "address": "127.0.0.1",
+  "self": true,
+  "added": 1794767154,
+  "name": "Dashboard"
+ },
+ {
+  "host": "vm1.lan",
+  "port": 22,
+  "added": 1794765727,
+  "name": "Media Server"
+ },
+ {
+  "host": "failvm.lan",
+  "port": 22,
+  "added": 1
+ },
+ {
+  "host": "jf.lan",
+  "port": 22,
+  "added": 1794770563,
+  "name": "Jellyfin"
+ },
+ {
+  "host": "pirate.lan",
+  "port": 22,
+  "added": 1794770564,
+  "name": "Pirate \ud83c\udff4\u200d\u2620\ufe0f"
+ },
+ {
+  "host": "win01.example.home",
+  "port": 22,
+  "added": 1794781862,
+  "name": "WIN01.EXAMPLE.HOME",
+  "os": "windows"
+ }
+]

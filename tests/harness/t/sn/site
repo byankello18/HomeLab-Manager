@@ -1,0 +1,5 @@
+server {
+    listen 80;
+    server_name myname.example.home;
+    root /var/www/updash;
+}

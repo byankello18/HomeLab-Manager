@@ -1,0 +1,67 @@
+#!/bin/bash
+# HomeLab Manager setup — run as root on a VM (the app does this for you when
+# you add a VM or click Re-run setup). Safe to run again; it just re-applies the same config.
+#
+# Creates the 'homelabmgr' user (SSH key login only, no password), installs three
+# helper scripts, and lets homelabmgr run ONLY those scripts as root.
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "Must run as root." >&2; exit 1; }
+
+echo "==> Creating homelabmgr user"
+id homelabmgr >/dev/null 2>&1 || useradd -m -s /bin/bash -c "HomeLab Manager" homelabmgr
+passwd -l homelabmgr >/dev/null 2>&1 || true
+install -d -m 700 -o homelabmgr -g homelabmgr /home/homelabmgr/.ssh
+cat > /home/homelabmgr/.ssh/authorized_keys <<'HOMELABMGR_KEY_EOF'
+__PUBKEY__
+HOMELABMGR_KEY_EOF
+chown homelabmgr:homelabmgr /home/homelabmgr/.ssh/authorized_keys
+chmod 600 /home/homelabmgr/.ssh/authorized_keys
+
+echo "==> Installing /usr/local/sbin/homelabmgr-upgrade"
+cat > /usr/local/sbin/homelabmgr-upgrade <<'HOMELABMGR_UPGRADE_EOF'
+__UPGRADE__
+HOMELABMGR_UPGRADE_EOF
+
+echo "==> Installing /usr/local/sbin/homelabmgr-docker"
+cat > /usr/local/sbin/homelabmgr-docker <<'HOMELABMGR_DOCKER_EOF'
+__DOCKER__
+HOMELABMGR_DOCKER_EOF
+
+echo "==> Installing /usr/local/sbin/homelabmgr-config"
+cat > /usr/local/sbin/homelabmgr-config <<'HOMELABMGR_CONFIG_EOF'
+__CONFIG__
+HOMELABMGR_CONFIG_EOF
+chown root:root /usr/local/sbin/homelabmgr-upgrade /usr/local/sbin/homelabmgr-docker /usr/local/sbin/homelabmgr-config
+chmod 755 /usr/local/sbin/homelabmgr-upgrade /usr/local/sbin/homelabmgr-docker /usr/local/sbin/homelabmgr-config
+
+echo "==> Installing sudo rule /etc/sudoers.d/homelabmgr"
+tmp=$(mktemp)
+cat > "$tmp" <<'HOMELABMGR_SUDO_EOF'
+# Managed by homelabmgr. The homelabmgr user may run only these commands as root.
+Cmnd_Alias HOMELABMGR_APT = /usr/local/sbin/homelabmgr-upgrade refresh, \
+                        /usr/local/sbin/homelabmgr-upgrade upgrade, \
+                        /usr/local/sbin/homelabmgr-upgrade upgrade-reboot, \
+                        /usr/local/sbin/homelabmgr-upgrade reboot
+Cmnd_Alias HOMELABMGR_DOCKER = /usr/local/sbin/homelabmgr-docker status, \
+                           /usr/local/sbin/homelabmgr-docker update, \
+                           /usr/local/sbin/homelabmgr-docker restart
+Cmnd_Alias HOMELABMGR_CONFIG = /usr/local/sbin/homelabmgr-config timezone, \
+                           /usr/local/sbin/homelabmgr-config ntp, \
+                           /usr/local/sbin/homelabmgr-config dns, \
+                           /usr/local/sbin/homelabmgr-config autoupdate
+homelabmgr ALL=(root) NOPASSWD: HOMELABMGR_APT, HOMELABMGR_DOCKER, HOMELABMGR_CONFIG
+HOMELABMGR_SUDO_EOF
+if ! visudo -cf "$tmp"; then
+  rm -f "$tmp"
+  echo "!! This VM's sudo rejected the homelabmgr rule (see above)." >&2
+  exit 3
+fi
+install -m 440 -o root -g root "$tmp" /etc/sudoers.d/homelabmgr
+rm -f "$tmp"
+
+if ! command -v python3 >/dev/null; then
+  echo "==> Installing python3 (needed for health checks)"
+  apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3
+fi
+
+echo "==> Done: $(hostname) is ready for the dashboard"

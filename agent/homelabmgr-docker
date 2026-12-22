@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""
+/usr/local/sbin/homelabmgr-docker  (root:root 0755) on each VM.
+
+The 'homelabmgr' user may run only these exact commands, via sudo:
+  homelabmgr-docker status            JSON: containers + local image digests
+  homelabmgr-docker update            pull new image and recreate (compose) / pull only (standalone)
+  homelabmgr-docker restart
+
+For update/restart, the container names come on stdin, one per line. (The
+sudo rule has no wildcards, which also keeps it compatible with sudo-rs.)
+Names are checked against the containers that actually exist.
+"""
+import json, os, re, shutil, subprocess, sys
+
+AGENT_VERSION = 6   # 2: names on stdin, fixed sudo rule; 3: + config helper; 4: + DNS; 5: chrony fix; 6: homelabmgr names
+NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+
+
+def sh(cmd, check=True, capture=True, cwd=None):
+    p = subprocess.run(cmd, capture_output=capture, text=True, cwd=cwd, stdin=subprocess.DEVNULL)
+    if check and p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout or "").strip() or f"{cmd[0]} failed")
+    return p
+
+
+def docker_ok():
+    if not shutil.which("docker"):
+        return False
+    return sh(["docker", "info", "--format", "{{.ServerVersion}}"], check=False).returncode == 0
+
+
+def inspect_all():
+    ids = sh(["docker", "ps", "-aq", "--no-trunc"]).stdout.split()
+    if not ids:
+        return []
+    return json.loads(sh(["docker", "inspect"] + ids).stdout)
+
+
+def compose_cmd():
+    if sh(["docker", "compose", "version"], check=False).returncode == 0:
+        return ["docker", "compose"]
+    if shutil.which("docker-compose"):
+        return ["docker-compose"]
+    return None
+
+
+def status():
+    if not docker_ok():
+        running = shutil.which("docker") is not None
+        print(json.dumps({"installed": running, "daemon": False,
+                          "error": "Docker daemon not running" if running else None}))
+        return
+    version = sh(["docker", "version", "--format", "{{.Server.Version}}"], check=False).stdout.strip()
+    containers = inspect_all()
+    refs = sorted({c["Config"]["Image"] for c in containers})
+    images = {}
+    for ref in refs:
+        p = sh(["docker", "image", "inspect", ref], check=False)
+        if p.returncode == 0:
+            img = json.loads(p.stdout)[0]
+            images[ref] = {"id": img["Id"], "repo_digests": img.get("RepoDigests") or [],
+                           "created": img.get("Created", "")}
+    out = []
+    for c in containers:
+        labels = c["Config"].get("Labels") or {}
+        ref = c["Config"]["Image"]
+        st = c["State"]
+        ports = []
+        for cport, binds in (c.get("NetworkSettings", {}).get("Ports") or {}).items():
+            for b in binds or []:
+                if b.get("HostIp") in ("0.0.0.0", "", None):
+                    ports.append(f'{b["HostPort"]}->{cport}')
+        out.append({
+            "name": c["Name"].lstrip("/"),
+            "id": c["Id"][:12],
+            "image": ref,
+            "image_id": c["Image"],                       # image the container runs
+            "tag_image_id": images.get(ref, {}).get("id"),  # image the tag points to now
+            "repo_digests": images.get(ref, {}).get("repo_digests", []),
+            "state": st.get("Status"),
+            "health": (st.get("Health") or {}).get("Status"),
+            "started": st.get("StartedAt"),
+            "restart_count": c.get("RestartCount", 0),
+            "ports": sorted(set(ports)),
+            "compose_project": labels.get("com.docker.compose.project"),
+            "compose_service": labels.get("com.docker.compose.service"),
+            "compose_dir": labels.get("com.docker.compose.project.working_dir"),
+            "compose_files": labels.get("com.docker.compose.project.config_files"),
+        })
+    out.sort(key=lambda x: x["name"])
+    df = sh(["docker", "system", "df", "--format", "{{json .}}"], check=False).stdout
+    usage = []
+    for line in df.splitlines():
+        try:
+            usage.append(json.loads(line))
+        except ValueError:
+            pass
+    print(json.dumps({"installed": True, "daemon": True, "version": version,
+                      "compose": bool(compose_cmd()), "containers": out, "usage": usage}))
+
+
+def pick(names):
+    if not names:
+        sys.exit("no container names given")
+    existing = {c["Name"].lstrip("/"): c for c in inspect_all()}
+    chosen = []
+    for n in names:
+        if not NAME_RE.match(n) or n not in existing:
+            sys.exit(f"unknown container: {n}")
+        chosen.append(existing[n])
+    return chosen
+
+
+def say(msg):
+    print(msg, flush=True)
+
+
+def stream(cmd, cwd=None):
+    say("$ " + " ".join(cmd))
+    p = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL)
+    if p.returncode != 0:
+        raise RuntimeError(f"command failed with exit code {p.returncode}")
+
+
+def update(names):
+    chosen = pick(names)
+    compose = compose_cmd()
+    # group compose services by project so each project is pulled/upped once
+    projects, standalone = {}, []
+    for c in chosen:
+        lab = c["Config"].get("Labels") or {}
+        proj, svc = lab.get("com.docker.compose.project"), lab.get("com.docker.compose.service")
+        if proj and svc and compose:
+            key = (proj, lab.get("com.docker.compose.project.working_dir") or "",
+                   lab.get("com.docker.compose.project.config_files") or "")
+            projects.setdefault(key, []).append(svc)
+        else:
+            standalone.append(c)
+
+    failed = False
+    for (proj, wd, files), svcs in projects.items():
+        say(f"\n==> Compose project '{proj}': {', '.join(svcs)}")
+        base = list(compose)
+        for f in [x for x in files.split(",") if x]:
+            if not os.path.exists(f):
+                say(f"!! compose file not found: {f} (was the project moved?)")
+                failed = True
+                break
+            base += ["-f", f]
+        else:
+            if wd:
+                base += ["--project-directory", wd]
+            base += ["-p", proj]
+            try:
+                stream(base + ["pull"] + svcs, cwd=wd or None)
+                stream(base + ["up", "-d", "--no-deps"] + svcs, cwd=wd or None)
+            except RuntimeError as e:
+                say(f"!! {e}")
+                failed = True
+
+    for c in standalone:
+        name, ref = c["Name"].lstrip("/"), c["Config"]["Image"]
+        say(f"\n==> Standalone container '{name}' ({ref})")
+        try:
+            stream(["docker", "pull", ref])
+            say(f"Pulled the new image. '{name}' was started with plain 'docker run', so it\n"
+                f"still runs the old image until you recreate it with your original\n"
+                f"docker run command (or move it to docker compose for one-click updates).")
+        except RuntimeError as e:
+            say(f"!! {e}")
+            failed = True
+
+    say("\n==> Removing dangling images")
+    sh(["docker", "image", "prune", "-f"], check=False, capture=False)
+    sys.exit(1 if failed else 0)
+
+
+def restart(names):
+    for c in pick(names):
+        stream(["docker", "restart", c["Name"].lstrip("/")])
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit("usage: homelabmgr-docker status | update | restart   (names on stdin)")
+    cmd, args = sys.argv[1], sys.argv[2:]
+    if cmd in ("update", "restart") and not args:
+        args = [l.strip() for l in sys.stdin.read(64 * 1024).splitlines() if l.strip()][:100]
+    try:
+        if cmd == "status" and not args:
+            status()
+        elif cmd == "update":
+            update(args)
+        elif cmd == "restart":
+            restart(args)
+        else:
+            sys.exit("usage: homelabmgr-docker status | update <name>... | restart <name>...")
+    except RuntimeError as e:
+        sys.exit(str(e))
+
+
+if __name__ == "__main__":
+    main()

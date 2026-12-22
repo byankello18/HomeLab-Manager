@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+# fake smbclient: //host/share -A authfile -m SMB3 -t N -c "cmd; cmd"
+import os, re, shutil, sys, time
+a = sys.argv[1:]; svc = a[0]; auth = a[a.index("-A")+1]; cmds = a[a.index("-c")+1]
+host, share = svc.strip("/").split("/")
+kv = dict(l.split(" = ", 1) for l in open(auth).read().splitlines() if " = " in l)
+open("/tmp/t/smb.log", "a").write(f"{svc} {kv.get('username')} :: {cmds}\n")
+if host == "down.lan": print("do_connect: Connection to down.lan failed (Error NT_STATUS_HOST_UNREACHABLE)"); sys.exit(1)
+if kv.get("password") != "pw": print("session setup failed: NT_STATUS_LOGON_FAILURE"); sys.exit(1)
+root = f"/tmp/smbshare/{share}"
+if not os.path.isdir(root): print(f"tree connect failed: NT_STATUS_BAD_NETWORK_NAME"); sys.exit(1)
+cwd = root; rc = 0
+def split(c):
+    return re.findall(r'"([^"]*)"|(\S+)', c)
+for c in [x.strip() for x in cmds.split(";") if x.strip()]:
+    parts = [p[0] or p[1] for p in split(c)]
+    op, args = parts[0], parts[1:]
+    rel = lambda x: os.path.join(cwd, x.replace("\\", "/"))
+    if op == "mkdir":
+        if os.path.exists(rel(args[0])): print(f"NT_STATUS_OBJECT_NAME_COLLISION making remote directory \\{args[0]}"); rc = 1
+        else: os.mkdir(rel(args[0]))
+    elif op == "cd":
+        if not os.path.isdir(rel(args[0])): print(f"cd \\{args[0]}\\: NT_STATUS_OBJECT_NAME_NOT_FOUND"); rc = 1
+        else: cwd = rel(args[0])
+    elif op == "put":
+        if os.environ.get("FAKESMB_RO"): print(f"NT_STATUS_ACCESS_DENIED opening remote file \\{args[1]}"); rc = 1; continue
+        shutil.copy(args[0], rel(args[1])); print(f"putting file {args[0]} as \\{args[1]} (100 kb/s)")
+    elif op == "ls":
+        pat = args[0].replace("*", ".*") if args else ".*"
+        hits = [f for f in sorted(os.listdir(cwd)) if re.fullmatch(pat, f)]
+        if not hits: print(f"NT_STATUS_NO_SUCH_FILE listing \\{args[0]}"); rc = 1
+        for f in hits: print(f"  {f}  A  {os.path.getsize(os.path.join(cwd,f))}  Mon Dec  7 03:15:02 2026")
+        print("\n\t\t1000000 blocks of size 1024. 500000 blocks available")
+    elif op == "del":
+        try: os.unlink(rel(args[0]))
+        except FileNotFoundError: print(f"NT_STATUS_NO_SUCH_FILE deleting remote file \\{args[0]}"); rc = 1
+sys.exit(rc)

@@ -1,0 +1,1 @@
+{"servers": [{"id": "nas1", "label": "Main NAS", "host": "127.0.0.1", "port": 8446, "username": "admin", "api_key": "1-goodkey", "verify": false}, {"id": "nas2", "label": "Backup NAS", "host": "127.0.0.1", "port": 8444, "username": "", "api_key": "1-goodkey", "verify": false}]}

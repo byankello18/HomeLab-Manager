@@ -1,0 +1,1 @@
+{"rules":{"vm":"all","backup":"all","ups":"all","storage":"all","host":"all","updates":"serious","settings":"off","remote":"all","plan":"all"},"wait_min":0,"remind_h":12,"resolved":true,"quiet":{"on":false,"from":"23:00","to":"07:00","red":true}}

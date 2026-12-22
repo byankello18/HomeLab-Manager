@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rack</title>
+<style>
+/* VOICE: a homelab tool, calm and technical, matching the HomeLab Manager's dark panels.
+   IDEA: a real rack elevation drawing that comes alive: cabinet, rails, U numbers, cables.
+   PICTURE: the cabinet itself, filling the left of the screen, with glowing power and network cables.
+   COLOUR and TYPE: near-black ground, teal for power, sky blue for network, system fonts.
+   LAYOUT: rack stage left, editor panel right; stacks under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b0e12);--panel:light-dark(#ffffff,#151a21);--panel2:light-dark(#f4f6f9,#1b2129);--line:light-dark(#d9dee6,#29303a);--ink:light-dark(#151a21,#e6e9ee);--mute:light-dark(#5b6472,#8b95a3);--acc:light-dark(#2563eb,#60a5fa);--pw:#2dd4bf;--nw:#7dd3fc;--bad:light-dark(#c2410c,#f59e0b)}
+/* the HomeLab Manager's own colors (css/app.css), so the rack sits in the app as one design */
+:root{color-scheme:dark;--bg:#0e1115;--panel:#161a20;--panel2:#1c2128;--line:#29303a;--ink:#e6e9ee;--mute:#8b95a3;--acc:#5b9cf0;--bad:#e0a23a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:0 14px;min-height:40px;cursor:pointer;color:var(--mute)}
+.seg button.on{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--ink)}
+.tg{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:0 13px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;color:var(--mute)}
+.tg i{width:18px;height:4px;border-radius:2px;background:currentColor;opacity:.35}
+.tg.on.p{color:var(--pw)}.tg.on.n{color:var(--nw)}.tg.on i{opacity:1;box-shadow:0 0 6px currentColor}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:0 12px;min-height:36px;cursor:pointer;font-size:13px}
+.btn:hover:not(:disabled){border-color:var(--mute)}
+.btn.pri{background:#23426e;border-color:#2f5a96;color:var(--ink)}.btn.pri:hover:not(:disabled){border-color:var(--acc)}
+.btn.warn{color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{display:flex;flex-wrap:wrap;gap:0;padding:0;align-items:flex-start}
+/* the rack fills the whole page under the app's top bar: no frame, no margins */
+/* the controls float over the top of the rack view: title on the left, buttons on the right */
+.hud{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:8px 16px;padding:12px 14px 6px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.phone .hud .mode,.phone #i-edit{display:none}
+/* phones: just the rack. No controls, nothing to tap; a sideways swipe flips Straight / Angled */
+.swh{display:none}
+.phone .hud-c,.phone .info,.phone .side{display:none!important}
+.phone #comp,.phone #fl{pointer-events:none}
+.phone .stage{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.phone .swh{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:11.5px;color:#8b95a3}
+.phone .swh i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22);transition:background .2s,width .2s}
+.phone .swh i.on{width:14px;border-radius:3px;background:#60a5fa}
+.phone .swh span{margin-left:4px}
+.apn.ph-n{transform:translate(-50%,-50%) scale(var(--k,1));transform-origin:center;width:136px;height:auto;padding:7px 9px;gap:8px}
+.apn.ph-n{width:128px;min-width:0;height:auto;padding:6px 8px;gap:7px}.apn.ph-n .apic{width:30px;height:30px}.apn.ph-n b{font-size:11.5px}
+/* phone labels: traffic stacked down over up so they stay narrow */
+.lbl.phs .pill,.apn.ph-n .pill{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;font-size:10.5px;line-height:1.25;padding:2px 7px;border-radius:9px;background-color:#0d1117}
+.lbl.phs .pill .upx,.apn.ph-n .pill .upx{margin:0;padding:0;border:0}
+.lbl.phs .pill .lv,.apn.ph-n .pill .lv{display:none}.lbl.phs .pill em{font-style:normal;font-weight:600;opacity:.8}
+.lbl.phs .pill.p{flex-direction:row;border-radius:99px}
+.lbl.r.phs{flex-direction:row;align-items:center;gap:4px}
+.upsph{display:flex;flex-direction:column;gap:1px;padding:3px 8px;border-radius:9px;background:#0b1616;border:1px solid rgba(45,212,191,.45);font-size:10.5px;line-height:1.25;color:#8b95a3;white-space:nowrap}
+.upsph .b{display:flex;align-items:center;gap:4px;color:#3fb68b}.upsph .b b{font-weight:700}.upsph .b.mid{color:#fbbf24}.upsph .b.low{color:#f87171}
+.upsph .bat{width:17px;height:8px}
+.upsph.ob{border-color:rgba(245,158,11,.6)}.upsph.ob>span:last-child{color:#fbbf24}
+.phone #fl .lbl,.phone #fl .apn{transition:opacity .16s ease}
+.phone #fl.lblhide .lbl,.phone #fl.lblhide .apn{opacity:0}
+.stage.anim{transition:height .5s cubic-bezier(.3,.7,.2,1)}
+.stage.anim .scaler{transition:transform .5s cubic-bezier(.3,.7,.2,1),margin .5s cubic-bezier(.3,.7,.2,1)}
+.stage.anim .comp{transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+/* the buttons fade out when the mouse stops moving over the rack, and come back on any movement */
+.hud-c{transition:opacity .4s ease}
+.stage.idle .hud>.hud-c{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.hud-c{transition:none}}
+.hud-t h1{margin:0;font-size:18px;letter-spacing:-.02em;color:#e6e9ee;line-height:1.2}
+.hud-t .sub{color:#8b95a3;font-size:12px}
+.hud-t{flex:0 1 auto;min-width:150px}
+.hud-c{flex:1 1 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.hud .seg{background:rgba(16,19,24,.86);border-color:rgba(255,255,255,.1);border-radius:10px;}
+.hud .seg button{color:#9aa4b2;min-height:34px;padding:0 11px;font-size:13px}
+.hud .seg button.on{background:rgba(96,165,250,.2);color:#e6e9ee}
+.hud .seg button:disabled{opacity:.35;cursor:default}
+.hud .seg.ur button{font-size:16px;padding:0 10px}
+.hud .tg,.hud .hb{background:rgba(16,19,24,.86);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#9aa4b2;min-height:36px;padding:0 11px;font-size:13px;cursor:pointer;}
+.hud .hb:hover,.hud .tg:hover{border-color:rgba(96,165,250,.5)}
+.hud .tg.on.p{color:#5eead4}.hud .tg.on.n{color:#7dd3fc}
+.hud .capw{margin-top:5px}
+.stage{flex:999 1 760px;position:relative;border-radius:0;overflow:hidden;min-height:100vh;background:radial-gradient(800px 600px at 50% 40%,rgba(96,165,250,.07),transparent 70%),#0a0c0f;border:0;color:#e6e9ee}
+.side{flex:1 1 330px;display:flex;flex-direction:column;gap:14px;max-width:460px;position:sticky;top:0;max-height:100vh;padding:14px;box-sizing:border-box;background:var(--bg);border-left:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#2b323c transparent;padding-right:2px}
+/* the editor scrolls by itself beside the rack, so the page doesn't */
+.sbar{display:flex;align-items:center;gap:8px}.sbar .btn{min-height:32px;padding:0 10px}.sbar .status{margin:0;font-size:12.5px;color:var(--mute)}.sbar .status.bad{color:var(--bad)}
+@media(max-width:1110px){.side{position:static;max-height:none;max-width:none;overflow:visible;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:900px){.side{max-width:none}}
+@media(max-width:600px){.hud{flex-wrap:wrap}.hud-c{flex-basis:100%;justify-content:flex-start}}
+.note{position:absolute;left:14px;bottom:10px;font-size:12px;color:#7d8794;z-index:3}
+.status{font-size:12.5px;color:var(--mute)}
+.ur{gap:6px;flex-wrap:nowrap}
+.capw{margin-top:6px;font-size:12.5px;font-weight:600;color:#b45309;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);border-radius:99px;padding:3px 10px;display:inline-block}
+.capw.over{color:#dc2626;background:rgba(229,83,75,.14);border-color:rgba(229,83,75,.5)}
+.capw[hidden]{display:none}
+.simw{position:relative}
+.simsel{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute)}
+.stage.glow{background:radial-gradient(600px 420px at 20% 20%,rgba(94,234,212,.12),transparent 70%),radial-gradient(700px 520px at 85% 75%,rgba(167,139,250,.14),transparent 70%),radial-gradient(500px 360px at 60% 10%,rgba(96,165,250,.10),transparent 70%),#07080d}
+
+.hud .simsel select{background:#0b0d10;color:#e6e9ee;border-color:rgba(255,255,255,.14)}
+.simsel select{font-size:15px;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);min-height:40px}
+.tg.on.o{color:#d97706}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(5,7,10,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--panel);color:var(--ink);border-radius:18px;padding:18px;width:min(920px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.mbox h3{margin:0;font-size:18px}
+#m-cv{max-width:100%;height:auto;align-self:center;border-radius:8px;touch-action:none;cursor:crosshair;background:#000}
+/* view mode: just the rack; clicking a device shows its details */
+.viewing .side{display:none}
+.viewing .slot{pointer-events:none}.viewing .slot:hover{background:none;outline:0}
+.viewing .dev{cursor:pointer}
+.info{position:absolute;right:14px;top:calc(var(--hud,56px) + 6px);z-index:4;width:min(320px,calc(100% - 28px));max-height:calc(100% - 28px);overflow:auto;background:rgba(17,21,27,.94);border:1px solid #2b323c;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px -10px rgba(0,0,0,.8);color:#e6e9ee}
+.info[hidden]{display:none}
+.info h3{margin:0;font-size:17px;display:flex;gap:8px;align-items:center}.info h3 .sp{flex:1}
+.info .x{border:0;background:none;color:#8b95a3;font-size:20px;cursor:pointer;min-width:36px;min-height:36px}
+.info .sub2{font-size:12.5px;color:#8b95a3;margin-top:-6px}
+.info .reads div{background:#1b2129}.info .reads span{color:#8b95a3}
+.info .itm{font-size:13px;font-weight:600;margin-top:2px}
+@media(max-width:600px){.info{position:fixed;top:auto;bottom:10px;right:10px;left:10px;width:auto;max-height:55vh}}
+@media(max-width:600px){.note{display:none}}
+</style>
+
+
+<style>
+.scaler{position:relative;transform-origin:0 0}
+.comp{position:absolute;left:0;top:0;width:1200px}
+.angled .scaler{perspective:2400px;perspective-origin:50% 35%}
+.angled .comp{transform-style:preserve-3d;transform:rotateX(-8deg) rotateY(-24deg)}
+.cab{position:absolute;border-radius:8px;background:linear-gradient(90deg,#121418,#1c1f25 8%,#121418 50%,#1c1f25 92%,#121418);box-shadow:0 30px 60px -20px rgba(0,0,0,.9),inset 0 0 0 1px #2a2e35}
+.cap{position:absolute;left:317px;width:566px;background:radial-gradient(circle,#050607 1.6px,transparent 2px) 0 0/9px 9px,linear-gradient(180deg,#24282f,#191c21)}
+.post{position:absolute;width:44px;background:linear-gradient(90deg,#1a1d22,#2b3038 45%,#1d2026)}
+.holes{position:absolute;width:7px;background:repeating-linear-gradient(180deg,transparent 0 4px,#050607 4px 10px,transparent 10px 14.667px)}
+.un{position:absolute;width:26px;height:44px;display:flex;align-items:center;justify-content:center;font-size:9.5px;color:#69717d;font-variant-numeric:tabular-nums}
+.bay{position:absolute;left:361px;width:478px;background:linear-gradient(180deg,#060708,#0b0d10);box-shadow:inset 0 0 30px rgba(0,0,0,.9)}
+.slot{position:absolute;left:0;right:0;height:44px;border:0;background:none;padding:0;cursor:copy}
+.slot:hover{background:rgba(96,165,250,.07);outline:1px dashed rgba(96,165,250,.35);outline-offset:-1px}
+.dev{position:absolute;left:0;right:0;border:0;padding:0;background:none;cursor:grab;display:block;touch-action:none;transition:filter .15s}
+.dev:hover{filter:brightness(1.12)}
+.dev.sel{box-shadow:0 0 0 2px #60a5fa,0 0 26px rgba(96,165,250,.6);z-index:2}
+.dev.drag{cursor:grabbing;z-index:5;transition:none;opacity:.9}
+.dev.nope{animation:nope .35s}
+@keyframes nope{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.dev img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none}
+.gloss{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.10),transparent 35%,transparent 70%,rgba(0,0,0,.22));box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)}
+.tag{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:11.5px;font-weight:600;background:#60a5fa;color:#06121f;padding:2px 9px;border-radius:99px;white-space:nowrap;pointer-events:none}
+.scr{position:absolute;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8a9099,#3a3f46 70%)}
+.face{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 22px}
+.face.light{background:linear-gradient(180deg,#e3e6ea,#c3c8cf);color:#3d444d}
+.face.dark{background:linear-gradient(180deg,#2a3039,#1b2027);color:#cfd6df}
+.ports{flex:1;display:grid;gap:3px;align-content:center}
+.pt{height:13px;border-radius:2px;background:#07090c;box-shadow:inset 0 0 0 1px #3a424e;position:relative}
+.pt.on::after{content:"";position:absolute;top:2px;right:2px;width:3px;height:3px;border-radius:50%;background:#3fb68b;box-shadow:0 0 4px #3fb68b;animation:blink .8s steps(2) infinite}
+.pt.b::after{animation-duration:1.3s}
+@keyframes blink{50%{opacity:.15}}
+.bays{flex:1;display:grid;gap:3px;align-self:stretch;padding:6px 0}
+.bays span{border-radius:2px;background:linear-gradient(180deg,#2c333d,#1e232a);box-shadow:inset 0 0 0 1px #3c4450;position:relative}
+.bays span::after{content:"";position:absolute;right:4px;top:50%;width:3px;height:3px;margin-top:-1.5px;border-radius:50%;background:#60a5fa;box-shadow:0 0 4px #60a5fa;animation:blink 1.2s steps(2) infinite}
+.lcd{flex:none;width:136px;height:62%;border-radius:4px;background:#0d1318;box-shadow:inset 0 0 0 1px #5b626c;padding:4px 8px;display:flex;flex-direction:column;justify-content:center}
+.bat{width:20px;height:10px;vertical-align:-1px;margin-right:5px}
+.pill.b{color:#3fb68b;background:rgba(63,182,139,.12);border:1px solid rgba(63,182,139,.4)}
+.lcd b{font-size:16px;color:#5eead4;text-shadow:0 0 8px rgba(45,212,191,.6);line-height:1.1}.lcd span{font-size:10px;color:#8bd8cb}
+.vent{flex:1;height:62%;border-radius:3px;background:repeating-linear-gradient(90deg,#8d939c 0 3px,transparent 3px 7px)}
+.ear{flex:none;font-size:11px;font-weight:700;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+svg.flows{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.fp{fill:none;stroke:#7ff3e0;stroke-linecap:round;stroke-dasharray:2 12;animation:dash 1.1s linear infinite}
+.fn{fill:none;stroke:#d4efff;stroke-linecap:round;stroke-dasharray:1.5 12;animation:dash 1s linear infinite}
+/* the strands' glow: a still, soft stroke under them (no filters: those redraw every frame) */
+.gl{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:rgba(125,211,252,.16)}.gl.p{stroke:rgba(45,212,191,.16)}.gl.hot{stroke:rgba(245,158,11,.2)}.gl.max{stroke:rgba(229,83,75,.24)}.gl.batt{stroke:rgba(245,158,11,.2)}
+.cp,.cn,.cj,.ch{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cp,.cn{stroke:#030405}
+.cj.p{stroke:#1d2024}.cj.n{stroke:#1f5b8c}
+.ch{stroke:rgba(255,255,255,.22)}
+.lbl{position:absolute;display:flex;align-items:center;gap:7px;white-space:nowrap;pointer-events:none;transform:translateY(-50%) scale(var(--k,1));transform-origin:left center}
+/* labels keep the same size on screen at any zoom: --k undoes the rack's zoom (set in fit) */
+.lbl.r{transform-origin:right center}
+.lbl.top{transform:translateY(-100%) scale(var(--k,1));transform-origin:left bottom}.lbl.r.top{transform-origin:right bottom}
+.lbl.hdr{transform:scale(var(--k,1));transform-origin:right top}
+.lbl.r{flex-direction:column;align-items:flex-end;gap:1px}.lbl.r small{max-width:170px;font-size:11px;line-height:1.2}.lbl.r .pill{font-size:12px;padding:1px 8px}
+.lbl small{font-size:11.5px;color:#8b95a3;max-width:118px;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px}
+.pill.p{color:#5eead4;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.4)}
+.pill.n{color:#bae6fd;background:rgba(125,211,252,.12);border:1px solid rgba(125,211,252,.4)}
+.pill.t{color:#06121f;background:#5eead4;box-shadow:0 0 16px rgba(45,212,191,.5)}
+
+.sidepanel,.toppanel{position:absolute;border-radius:6px;display:none}
+.angled .sidepanel,.angled .toppanel{display:block}
+.fn.hot{stroke:#fde68a}.fn.max{stroke:#fecaca}
+.fn.up{stroke-dasharray:2 9;opacity:.7}
+.fn.dead{stroke:#e5534b;stroke-dasharray:5 7;animation:none;opacity:.85}
+.fp.batt{stroke:#fde68a}
+.mains-out{fill:none;stroke:#e5534b;stroke-dasharray:5 7}
+.lbl small.mo{color:#f87171;font-weight:600}
+.upsl{transform:translateY(-50%) scale(var(--k,1));transform-origin:left center;flex-direction:column;align-items:stretch;gap:3px;padding:7px 11px 8px;border-radius:12px;background:rgba(10,22,22,.92);border:1px solid rgba(45,212,191,.45);box-shadow:0 0 18px rgba(45,212,191,.18)}
+.upsl .u1{display:flex;align-items:baseline;gap:6px}.upsl .u1 b{font-size:17px;color:#5eead4}.upsl .u1 span{font-size:11.5px;color:#8b95a3}
+.upsl .u2{display:flex;align-items:center;gap:5px;font-size:12.5px;color:#3fb68b}.upsl .u2 span{color:#8b95a3}.upsl .u2 .bat{margin-right:0}
+.upsl .u2.mid{color:#fbbf24}.upsl .u2.low{color:#f87171}
+.upsl .u3{display:flex;align-items:center;gap:6px;font-size:11px;color:#8b95a3;border-top:1px solid rgba(255,255,255,.07);padding-top:4px;margin-top:1px}
+.upsl .u3 i{width:7px;height:7px;border-radius:50%;background:#3fb68b;box-shadow:0 0 5px #3fb68b}
+.upsl.ob{border-color:rgba(245,158,11,.6);box-shadow:0 0 18px rgba(245,158,11,.2)}.upsl.ob .u1 b{color:#fcd34d}.upsl.ob .u3{color:#f87171}.upsl.ob .u3 i{background:#e5534b;box-shadow:0 0 5px #e5534b}
+.upsl.over{border-color:rgba(229,83,75,.65)}.upsl.over .u1 b{color:#fca5a5}
+.pill.n.hot{color:#fde68a;background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.55)}
+.pill.n.max,.pill.n.dead,.pill.t.over{color:#fecaca;background:rgba(229,83,75,.18);border:1px solid rgba(229,83,75,.6);box-shadow:none}
+.pill.b.mid{color:#fbbf24;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.45)}
+.pill.b.low{color:#f87171;background:rgba(229,83,75,.14);border-color:rgba(229,83,75,.5)}
+.pill.p.bt{color:#fde68a;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.45)}
+.apn{position:absolute;transform:translateY(-50%) scale(var(--k,1));transform-origin:right center;width:244px;height:68px;box-sizing:border-box;padding:8px 10px;border-radius:12px;background:linear-gradient(180deg,#1d232b,#141920);box-shadow:inset 0 0 0 1px #2e3641,0 10px 24px -10px rgba(0,0,0,.8);display:flex;align-items:center;gap:9px;pointer-events:auto;cursor:pointer;color:#e6e9ee}
+.apn:hover{box-shadow:inset 0 0 0 1px #4a5563,0 10px 24px -10px rgba(0,0,0,.8)}
+.apn.sel{box-shadow:0 0 0 2px #60a5fa,0 0 22px rgba(96,165,250,.55)}
+.apic{position:relative;flex:none;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#ffffff 0 52%,#dfe4ea 56%,#c7ced7 70%);box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.apic::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#60a5fa;box-shadow:0 0 6px #60a5fa}
+.apic.ph{background:#0d1014;border-radius:10px}.apic.ph.round{border-radius:50%}
+#m-opts:empty{display:none}.apic.ph::after{display:none}
+.apic img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.apic i{position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px #141920}
+.apt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.apt b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apt small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:#8b95a3}
+.apn .pill{white-space:nowrap;font-size:10.5px;padding:1px 6px}.apn .pill .upx{margin-left:5px;padding-left:5px}
+.li .sw.rnd{width:26px;border-radius:50%;margin:0 9px}
+.pill .dn,.pill .upx{display:inline-flex;align-items:center;gap:3px;font-weight:700}
+.pill .upx{margin-left:7px;padding-left:7px;border-left:1px solid currentColor;opacity:.85}
+.pill .dn::first-letter,.pill .upx::first-letter{font-size:1.05em}
+.apn b{font-size:12.5px}.apn small{font-size:10.5px;color:#8b95a3}.apn .pill{font-size:11px;padding:1px 7px}
+.led{position:absolute;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#86efac;box-shadow:0 0 5px 1px #3fb68b;animation:blink 1s steps(2) infinite;pointer-events:none}
+.led.off{background:#3a2f2f;box-shadow:none;animation:none}
+.rz{position:absolute;left:50%;bottom:-7px;width:46px;height:12px;margin-left:-23px;border-radius:6px;background:#60a5fa;box-shadow:0 0 0 2px #0b0e12;cursor:ns-resize;z-index:3;touch-action:none}
+.rz::after{content:"";position:absolute;left:14px;right:14px;top:5px;height:2px;background:#0b0e12;border-radius:1px}
+.slot.at{background:rgba(96,165,250,.16);outline:2px dashed #60a5fa;outline-offset:-2px}
+.stage.dropok{box-shadow:0 0 0 2px #60a5fa inset}
+.li[draggable=true]{cursor:grab}
+.st{position:absolute;left:-12px;top:5px;bottom:5px;width:4px;border-radius:2px;background:#3fb68b;box-shadow:0 0 8px #3fb68b}
+.st.warn{background:#f59e0b;box-shadow:0 0 10px #f59e0b;animation:blink 1.6s ease-in-out infinite}.st.bad{background:#e5534b;box-shadow:0 0 10px #e5534b}
+.lv{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px;animation:blink 1.4s ease-in-out infinite}
+#fl{pointer-events:none}
+.angled #fl{transform:rotateX(-8deg) rotateY(-24deg) translateZ(1px)}
+/* keep the tilted layers on the graphics card so the moving cables don't flicker as they redraw */
+.angled .comp,.angled #fl{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.srow{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:center;gap:3%;align-items:stretch}
+.sitem{border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#2a313b,#181c22);box-shadow:inset 0 0 0 1px #424b57,0 -2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;color:#c9d1dc;overflow:hidden;white-space:nowrap;padding:0 6px}
+.sitem i{width:6px;height:6px;border-radius:50%;flex:none}.sitem span{overflow:hidden;text-overflow:ellipsis}
+.sempty{align-self:center;font-size:11px;color:#5d6676}
+.tray{position:absolute;left:0;right:0;bottom:0;height:12px;background:linear-gradient(180deg,#33383f,#1b1e23);box-shadow:0 -2px 6px rgba(0,0,0,.6)}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+/* ---- materials: powder-coated steel, brushed faceplates, real rail holes and mesh, one light from above ---- */
+:root{--noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .7 0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");--brush:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='60'><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='.003 .95' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .55 0'/></filter><rect width='300' height='60' filter='url(%23b)'/></svg>");--holes:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='14.667'><rect x='2.5' y='3.8' width='7' height='7' rx='.7' fill='%23030405'/><path d='M2.9 10.6h6.4V4.2' fill='none' stroke='rgba(255,255,255,.2)' stroke-width='.8'/><path d='M2.7 10.4V4h6.4' fill='none' stroke='%23000' stroke-width='1'/></svg>");--mesh:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><circle cx='4' cy='4' r='2.1' fill='%23020304'/><path d='M2.6 5.5a2.1 2.1 0 0 0 2.8 0' stroke='rgba(255,255,255,.14)' stroke-width='.6' fill='none'/></svg>")}
+.stage{background:radial-gradient(900px 560px at 50% 0%,rgba(255,255,255,.07),transparent 62%),radial-gradient(120% 80% at 50% 50%,transparent 55%,rgba(0,0,0,.55)),#0b0d10}
+.cab{border-radius:7px;background:var(--noise),linear-gradient(90deg,#08090b,#1b1e23 4%,#121418 10%,#101215 90%,#1b1e23 96%,#08090b);background-blend-mode:overlay,normal;box-shadow:0 60px 90px -30px rgba(0,0,0,.95),0 0 0 1px #000,inset 0 1px 0 rgba(255,255,255,.09),inset 0 0 0 1px #24272d}
+.cap{background:var(--mesh) 0 0/8px 8px,var(--noise),linear-gradient(180deg,#272b31,#14161a);background-blend-mode:normal,overlay,normal;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 -4px 8px rgba(0,0,0,.75)}
+.cap.bot{background:var(--mesh) 0 0/8px 8px,var(--noise),linear-gradient(180deg,#121417,#22262b);box-shadow:inset 0 4px 8px rgba(0,0,0,.75),inset 0 -1px 0 rgba(255,255,255,.06)}
+.post{background:var(--noise),linear-gradient(90deg,#0c0d10 0%,#2c3037 13%,#202328 38%,#17191d 72%,#0b0c0e 100%);background-blend-mode:overlay,normal;box-shadow:inset 0 0 0 1px rgba(0,0,0,.65)}
+.holes{width:12px;background:var(--holes) 0 0/12px 14.667px repeat-y}
+.un{color:#8a929e;font-size:8.5px;letter-spacing:.03em;border-top:1px solid rgba(255,255,255,.05);box-sizing:border-box}
+.bay{background:radial-gradient(ellipse 75% 35% at 50% 0%,rgba(255,255,255,.05),transparent 70%),var(--mesh) 0 0/6px 6px,linear-gradient(180deg,#040506,#090a0c);box-shadow:inset 0 0 50px rgba(0,0,0,.95),inset 14px 0 18px -10px #000,inset -14px 0 18px -10px #000}
+.sheen{position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 18%),linear-gradient(100deg,rgba(255,255,255,.05),transparent 32%,transparent 64%,rgba(0,0,0,.24))}
+.floorsh{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.85),transparent)}
+.dev{filter:drop-shadow(0 3px 2px rgba(0,0,0,.8))}
+.dev:hover{filter:drop-shadow(0 3px 2px rgba(0,0,0,.8)) brightness(1.1)}
+.dev::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.6),inset 1px 0 0 rgba(255,255,255,.05),inset -1px 0 0 rgba(0,0,0,.45)}
+.face.light{background:var(--brush),linear-gradient(180deg,#f3f5f7 0%,#d9dde2 42%,#c2c7ce 100%);background-blend-mode:multiply,normal}
+.face.dark{background:var(--brush),linear-gradient(180deg,#323841 0%,#22272e 48%,#181b20 100%);background-blend-mode:overlay,normal}
+.face.light::before,.face.light::after,.face.dark::before,.face.dark::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.22);box-shadow:1px 0 0 rgba(255,255,255,.12)}
+.face.light::before,.face.dark::before{left:16px}.face.light::after,.face.dark::after{right:16px}
+.face.steel{background:var(--noise),linear-gradient(180deg,#24282e,#16181c 60%,#121417);background-blend-mode:overlay,normal}
+.vmesh{position:absolute;left:24px;right:24px;top:8px;bottom:8px;border-radius:3px;background:var(--mesh) 0 0/6px 6px;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.06)}
+.scr{width:8px;height:8px;margin-top:-4px;background:linear-gradient(#22262b,#22262b) center/5px 1.3px no-repeat,linear-gradient(#22262b,#22262b) center/1.3px 5px no-repeat,radial-gradient(circle at 35% 30%,#d6dae0,#8c929a 50%,#43484f 82%);box-shadow:0 1px 1.5px rgba(0,0,0,.85)}
+.scr.t{top:26%}.scr.b{top:74%}
+.pt{background:linear-gradient(#000,#000) 50% 100%/44% 26% no-repeat,linear-gradient(180deg,#020304,#0b0e12);box-shadow:inset 0 0 0 1px #3a414b,inset 0 2px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.22)}
+.bays span{background:repeating-linear-gradient(90deg,rgba(0,0,0,.5) 0 1px,transparent 1px 3px) 16% 50%/36% 46% no-repeat,linear-gradient(180deg,#3a414b,#242930 55%,#1b1f25);box-shadow:inset 0 0 0 1px #0f1216,inset 0 1px 0 rgba(255,255,255,.13)}
+.tray{background:var(--noise),linear-gradient(180deg,#40454d,#1e2126);background-blend-mode:overlay,normal;box-shadow:0 -2px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+.sitem{background:var(--noise),linear-gradient(180deg,#2d333c,#181c21);background-blend-mode:overlay,normal}
+.sidepanel{background:repeating-linear-gradient(180deg,transparent 0 58px,rgba(0,0,0,.3) 58px 60px,rgba(255,255,255,.03) 60px 61px),var(--noise),linear-gradient(90deg,#191c21,#0e1013)!important;background-blend-mode:normal,overlay,normal!important}
+.toppanel{background:var(--mesh) 0 0/8px 8px,var(--noise),linear-gradient(180deg,#22262c,#2c3138)!important;background-blend-mode:normal,overlay,normal!important}
+
+.empty p{background:rgba(10,12,15,.85);padding:10px 16px;border-radius:12px;color:#aab3bf;font-size:14px}
+</style>
+<main class="wrap">
+  <section class="stage glow" id="stage" aria-label="Rack">
+    <div class="hud" id="hud">
+      <div class="hud-t"><h1 id="rk-title">Main Rack</h1><div class="sub" id="rk-sub">Loading…</div><div class="swh" id="swh" aria-live="polite"><i></i><i></i><i></i><span></span></div><div class="capw" id="capw" hidden></div></div>
+      <div class="hud-c" role="toolbar" aria-label="Rack controls">
+        <div class="seg mode" role="group" aria-label="Mode"><button id="m-view">View</button><button id="m-edit">Edit</button></div>
+        <div class="seg" role="group" aria-label="Look"><button id="v-flat" class="on">Straight</button><button id="v-ang">Angled</button></div>
+        <button class="tg p on" id="t-pw" aria-pressed="true"><i></i>Power</button><button class="tg n on" id="t-nw" aria-pressed="true"><i></i>Network</button>
+        <div class="seg" role="group" aria-label="Zoom"><button id="z-out" aria-label="Zoom out" title="Zoom out">−</button><button id="z-fit" title="Fit the width">Fit</button><button id="z-all" title="Whole rack">All</button><button id="z-in" aria-label="Zoom in" title="Zoom in">+</button></div>
+      </div>
+    </div>
+    <div class="info" id="info" hidden aria-live="polite"></div>
+    <div class="scaler" id="scaler"><div class="comp" id="comp"></div><div class="comp flc" id="fl"></div></div>
+    <div class="note" id="est-note" hidden>Numbers marked est. are ones you typed.</div>
+  </section>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.card h2 .sp{flex:1}.card h2 small{font-weight:400;color:var(--mute);font-size:12.5px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute)}
+.f label.w{grid-column:1/-1}
+.pchk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer}
+.pchk input{width:18px;height:18px;margin:1px 0 0;flex:none;accent-color:#64748b}
+.pchk span{display:flex;flex-direction:column;gap:2px;font-size:13.5px}.pchk small{color:var(--mute);font-size:12.5px}
+.pchk.sm{padding:6px 10px;border-radius:10px}
+.dev.poff>:not(.tag):not(.rz):not(.offb){filter:brightness(.5) saturate(.35)}
+.offb{position:absolute;right:46px;top:50%;transform:translateY(-50%) scale(var(--k,1));transform-origin:right center;z-index:3;font:600 11px/1 system-ui,sans-serif;letter-spacing:.02em;color:#cbd2db;background:rgba(10,12,15,.82);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:4px 9px;pointer-events:none;white-space:nowrap}
+.sitem.poff{opacity:.5}
+.apn.poff .apic{filter:brightness(.45) grayscale(1)}.apn.poff .apt b{color:#8b95a3}
+.f input,.f select,textarea{font-size:16px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);min-height:40px;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row[hidden]{display:none}
+.err{color:var(--bad);font-size:13px;min-height:0}
+.lib{display:flex;flex-direction:column;max-height:360px;overflow:auto}
+.li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.li .sw{flex:none;width:44px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+.li b{display:block;font-size:13.5px}.li span{font-size:12px;color:var(--mute)}
+.li .t{flex:1}
+.photo{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.photo .pv{width:100%;height:34px;border-radius:4px;background:var(--panel2) center/100% 100% no-repeat;box-shadow:inset 0 0 0 1px var(--line);flex:none}
+.photo .pv.sq{width:56px;height:56px;background-size:cover!important}.photo .pv.round{border-radius:50%}
+.hint{font-size:12.5px;color:var(--mute);margin:0}
+.card h2 small{margin-left:4px}
+.lnk{border:0;background:none;color:var(--acc);cursor:pointer;padding:0;font-size:inherit;text-decoration:underline}
+.items{display:flex;flex-direction:column;gap:10px}
+.items h3{margin:0;font-size:14px}.items h3 small{font-weight:400;color:var(--mute);font-size:12.5px;margin-left:4px}
+.item{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--panel2)}
+.item .reads div{background:var(--panel)}
+.ldot{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:0 0 6px currentColor}
+.sugg{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);font-size:13.5px}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reads div{background:var(--panel2);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}
+.reads div:first-child{grid-column:1/-1}
+.reads span{font-size:11.5px;color:var(--mute)}.reads b{font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.reads small{font-weight:400;color:var(--mute)}
+/* a reading's note goes on its own line under the number, so the boxes don't wrap mid-number */
+.reads b small.w{color:var(--bad)}.reads b small.x{color:#e5534b}
+.reads b small{display:block;font-size:11.5px;margin-top:1px;line-height:1.3}
+.reads b.g{color:#3fb68b}.reads b.w{color:var(--bad)}.reads b.x{color:#e5534b}
+details summary{cursor:pointer;font-size:13.5px}
+</style>
+  <aside class="side">
+    <div class="sbar"><button class="btn" id="undo" disabled title="Undo (Ctrl+Z)">↶ Undo</button><button class="btn" id="redo" disabled title="Redo (Ctrl+Shift+Z)">↷ Redo</button><span class="sp"></span><span class="status" id="save-st" aria-live="polite"></span></div>
+    <section class="card" id="c-sel" aria-live="polite"></section>
+    <section class="card" id="c-live">
+      <h2>Live Data<span class="sp"></span><button class="btn" id="link-all">Link all</button></h2>
+      <div class="lib" id="live-list" style="max-height:320px"></div>
+      <p class="hint" id="live-hint">What the dashboard reads from your UPS, vCenter, UniFi and TrueNAS. Link a device to show its readings.</p>
+    </section>
+    <section class="card">
+      <h2>Add Equipment<span class="sp"></span><small id="free"></small></h2>
+      <div class="f"><label class="w">Search<input id="q" placeholder="UniFi, server, shelf…" autocomplete="off"></label></div>
+      <div class="lib" id="lib"></div>
+      <p class="hint">Added gear goes in the first free space that fits. Drag it in the straight-on view, or select it and use ↑ ↓.</p>
+    </section>
+    <section class="card">
+      <h2>Rack</h2>
+      <div class="f">
+        <label>Name<input id="r-name"></label>
+        <label>Size<select id="r-size"></select></label>
+      </div>
+      <details><summary>Copy or load a layout</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <textarea id="io" rows="5" spellcheck="false" aria-label="Layout as text"></textarea>
+          <div class="row"><button class="btn" id="io-copy">Copy</button><button class="btn" id="io-load">Load this</button><span class="err" id="io-msg"></span></div>
+        </div>
+      </details>
+    </section>
+  </aside>
+</main>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="mbox">
+    <h3 id="m-title"></h3><p class="hint" id="m-hint"></p><div id="m-opts"></div>
+    <canvas id="m-cv" width="10" height="10"></canvas>
+    <div class="row"><button class="btn" id="m-alt"></button><span class="sp"></span><button class="btn" id="m-cancel">Cancel</button><button class="btn pri" id="m-ok"></button></div>
+  </div>
+</div>
+<script>
+{
+const U = 44, TOP = 40, CAP = 40, BOT = 50, L = 361, R = 839;
+const TPL = [
+  { t: 'uci', name: 'Cable Internet', model: 'UniFi Cable Internet (UCI)', kind: 'modem', h: 1, face: 'light', watts: 15, mbps: 400, speed: 1000 },
+  { t: 'udmpro', name: 'UDM Pro', model: 'UniFi Dream Machine Pro', kind: 'gateway', h: 1, face: 'light', ports: 8, watts: 33, mbps: 400 },
+  { t: 'uswpromax24', name: 'USW Pro Max 24', model: 'UniFi USW Pro Max 24', kind: 'switch', h: 1, face: 'light', ports: 24, watts: 55, mbps: 1000 },
+  { t: 'usw24', name: 'Switch', model: '24-port switch', kind: 'switch', h: 1, face: 'dark', ports: 24, watts: 25, mbps: 1000 },
+  { t: 'ups2upro', name: 'UPS 2U Pro', model: 'UniFi UPS 2U Pro', kind: 'ups', h: 2, face: 'light', rated: 1920 },
+  { t: 'sm2u', name: 'Server', model: 'Supermicro 2U', kind: 'server', h: 2, face: 'dark', bays: 12, watts: 150, mbps: 500 },
+  { t: 'srv1u', name: 'Server', model: '1U server', kind: 'server', h: 1, face: 'dark', bays: 4, watts: 90, mbps: 300 },
+  { t: 'srv4u', name: 'Storage', model: '4U storage server', kind: 'server', h: 4, face: 'dark', bays: 24, watts: 220, mbps: 600 },
+  { t: 'shelf1u', name: 'Shelf', model: '1U shelf (up to 3 items)', kind: 'shelf', h: 1 },
+  { t: 'shelf2u', name: 'Shelf', model: '2U shelf (up to 3 items)', kind: 'shelf', h: 2 },
+  { t: 'drawer1u', name: 'Drawer', model: '1U drawer', kind: 'drawer', h: 1 },
+  { t: 'drawer2u', name: 'Drawer', model: '2U drawer', kind: 'drawer', h: 2 },
+  { t: 'drawer3u', name: 'Drawer', model: '3U drawer', kind: 'drawer', h: 3 },
+  { t: 'drawer4u', name: 'Drawer', model: '4U drawer', kind: 'drawer', h: 4 },
+  { t: 'u7pro', name: 'U7 Pro', model: 'UniFi U7 Pro', kind: 'ap', off: true, h: 1, watts: 13, mbps: 100, speed: 2500 },
+  { t: 'u7prowall', name: 'U7 Pro Wall', model: 'UniFi U7 Pro Wall', kind: 'ap', off: true, h: 1, watts: 11, mbps: 60, speed: 2500 },
+  { t: 'u7lite', name: 'U7 Lite', model: 'UniFi U7 Lite', kind: 'ap', off: true, h: 1, watts: 8, mbps: 30, speed: 1000 },
+  { t: 'offother', name: 'Device', model: 'Other gear off the rack', kind: 'other', off: true, h: 1, mbps: 50 },
+  { t: 'patch24', name: 'Patch panel', model: '24-port keystone', kind: 'patch', h: 1, ports: 24 },
+  { t: 'pdu1u', name: 'PDU', model: '1U power strip', kind: 'pdu', h: 1, face: 'dark' },
+  { t: 'blank1u', name: 'Blank', model: '1U blank panel', kind: 'blank', h: 1 },
+  { t: 'blank2u', name: 'Vented blank', model: '2U vented blank', kind: 'blank', h: 2 },
+];
+const KINDS = { ap: 'Access point', modem: 'Modem', gateway: 'Gateway / router', switch: 'Switch', server: 'Server', ups: 'UPS', shelf: 'Shelf', drawer: 'Drawer', patch: 'Patch panel', pdu: 'PDU', blank: 'Blank panel', other: 'Other' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const badPhotos = new Set();             // photos the server no longer has: drawn as if there were none
+function photoGone(img) { const u = img.getAttribute('src'); if (u && !badPhotos.has(u)) { badPhotos.add(u); render(); } }
+const safeImg = u => typeof u === 'string' && !badPhotos.has(u) && (/^\/api\/rack\/photo\?id=[a-z0-9]{8,40}$/.test(u) || /^data:image\/(png|jpeg|webp);base64,/.test(u)) ? u : '';
+const num = v => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+const fmtM = m => m >= 1000 ? (m / 1000).toFixed(1).replace(/\.0$/, '') + ' Gb/s' : m >= 10 || !m ? Math.round(m) + ' Mb/s' : (+m).toFixed(1).replace(/\.0$/, '') + ' Mb/s';
+// a device has a network cable when it's plugged in: live (even idle), or with typed traffic, or when its link is down
+const hasNet = e => !!(e.down || e.mLive || e.mbps > 0);
+const int = (v, lo, hi, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
+const okSrc = v => typeof v === 'string' && v.length < 200 && /^(ups|esx:.+|uf:[0-9a-f:]+|tn:[\w-]+)$/.test(v);
+const okPwr = v => typeof v === 'string' && /^ups:\d{1,3}$/.test(v);
+const norm0 = d => ({ ...d, id: String(d.id || ''), name: String(d.name ?? 'Device'), model: String(d.model ?? ''), kind: Object.hasOwn(KINDS, d.kind) ? d.kind : 'other',
+  u: int(d.u, 1, 60, 1), h: int(d.h, 1, 12, 1), ports: d.ports == null ? undefined : int(d.ports, 1, 52, 8), bays: d.bays == null ? undefined : int(d.bays, 1, 36, 4),
+  watts: num(d.watts) || undefined, mbps: num(d.mbps) || undefined, link: typeof d.link === 'string' ? d.link : undefined, port: d.port == null ? undefined : String(d.port), photo: safeImg(d.photo) || undefined,
+  src: okSrc(d.src) ? d.src : undefined, pwr: okPwr(d.pwr) ? d.pwr : undefined, manual: d.manual === true || undefined,
+  speed: num(d.speed) || undefined, rated: num(d.rated) || undefined, off: d.off === true || undefined,
+  leds: Array.isArray(d.leds) ? d.leds.filter(q => Array.isArray(q) && q.length === 2 && q.every(n => Number.isFinite(+n) && +n >= 0 && +n <= 100)).slice(0, 64).map(q => [+q[0], +q[1]]) : undefined });
+const normItem = it => ({ id: String(it.id || uid()), name: String(it.name ?? 'Item').slice(0, 40),
+  src: okSrc(it.src) ? it.src : undefined, pwr: okPwr(it.pwr) ? it.pwr : undefined, manual: it.manual === true || undefined, watts: num(it.watts) || undefined,
+  mbps: num(it.mbps) || undefined, link: typeof it.link === 'string' ? it.link : undefined, port: it.port == null || it.port === '' ? undefined : String(it.port), poweredOff: it.poweredOff === true || undefined });
+// a shelf holds up to 3 items; one saved before items existed becomes a shelf holding itself
+function norm(d) {
+  const o = norm0(d);
+  if (o.kind !== 'shelf') { delete o.items; return o; }
+  const legacy = d.src || num(d.watts) || num(d.mbps) || (d.name && d.name !== 'Shelf');
+  o.items = Array.isArray(d.items) ? d.items.slice(0, 3).map(normItem) : legacy ? [normItem({ name: d.name, src: d.src, watts: d.watts, mbps: d.mbps, link: d.link, port: d.port })] : [];
+  if (!Array.isArray(d.items) && legacy) o.name = 'Shelf';
+  o.src = o.watts = o.mbps = o.link = o.port = undefined;
+  return o;
+}
+const normRack = r => ({ name: String(r.name ?? 'Main Rack').slice(0, 60), size: int(r.size, 4, 60, 16), view: r.view === 'ang' ? 'ang' : 'flat', power: r.power !== false, net: r.net !== false });
+const uid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+let rack = { name: 'Main Rack', size: 16, view: 'flat', power: true, net: true };
+let zoom = 'width';
+try { const z = localStorage.getItem('homelabmgr-rack-zoom'); zoom = z === 'all' ? 'all' : z && !isNaN(+z) ? +z : 'width'; } catch {}
+const setZoom = z => { zoom = z; try { localStorage.setItem('homelabmgr-rack-zoom', String(z)); } catch {} fit(); };
+let ui = 'view';
+try { ui = localStorage.getItem('homelabmgr-rack-mode') === 'edit' ? 'edit' : 'view'; } catch {}
+// phones are view-only: editing needs a mouse-sized screen. Touch screens up to small-tablet size count, in either orientation.
+const PHONE = matchMedia('(pointer: coarse) and (max-width: 820px), (pointer: coarse) and (max-height: 500px)');
+const isPhone = () => PHONE.matches;
+document.documentElement.classList.toggle('phone', isPhone());
+if (isPhone()) ui = 'view';
+PHONE.addEventListener?.('change', () => { document.documentElement.classList.toggle('phone', isPhone()); if (isPhone() && ui === 'edit') { ui = 'view'; render(); } else render(); });
+const setMode = m => { if (m === 'edit' && isPhone()) return; ui = m; try { localStorage.setItem('homelabmgr-rack-mode', m); } catch {} if (m === 'edit') $('info').hidden = true; render(); };
+let addAt = null, resizing = null;
+let devs = [], sel = null, mode = 'loading', undoStack = [], scale = 1, dragging = null;
+
+/* ---------- saving: the whole layout goes to the dashboard a moment after the last change ---------- */
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, { credentials: 'same-origin', ...opts, headers: { 'X-Homelabmgr': '1', ...(opts.headers || {}) } });
+  if (r.status === 401) { toParent({ type: 'hlm-signin' }); throw new Error('signed out'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'the dashboard answered ' + r.status);
+  return j;
+};
+let rev = 0, saveT = null, saving = false, dirty = false;
+function scheduleSave() { dirty = true; const st = $('save-st'); if (!st.classList.contains('bad')) st.textContent = 'Saving…'; clearTimeout(saveT); saveT = setTimeout(flush, 600); }
+async function flush() {
+  if (saving) { saveT = setTimeout(flush, 300); return; }
+  saving = true; dirty = false;
+  try { const r = await api('/api/rack/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rack, devs: devs.map(clean) }) }); rev = r.rev; const st = $('save-st'); st.classList.remove('bad'); st.textContent = dirty ? '' : 'Saved'; }
+  catch (e) { dirty = true; fail(e); }
+  finally { saving = false; }
+}
+const cleanItem = it => { const o = {}; for (const k of ['id', 'name', 'src', 'pwr', 'watts', 'mbps', 'link', 'port', 'manual', 'poweredOff']) if (it[k] !== undefined && it[k] !== null) o[k] = it[k]; return o; };
+const clean = d => { const o = {}; for (const k of ['id', 't', 'name', 'model', 'kind', 'u', 'h', 'face', 'ports', 'bays', 'watts', 'mbps', 'link', 'port', 'photo', 'photoShape', 'src', 'pwr', 'manual', 'speed', 'rated', 'leds', 'off', 'poweredOff']) if (d[k] !== undefined && d[k] !== null) o[k] = d[k];
+  if (Array.isArray(d.items)) o.items = d.items.map(cleanItem); return o; };
+function saveDev() { scheduleSave(); }
+function dropDev() { scheduleSave(); }
+function saveRack() { scheduleSave(); }
+function fail(e) { const st = $('save-st'); st.textContent = 'Couldn’t save: ' + (e?.message || 'unknown error'); st.classList.add('bad'); }
+let redoStack = [];
+const histBtns = () => { $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length; };
+function snapshot() { undoStack.push(JSON.stringify(devs)); if (undoStack.length > 40) undoStack.shift(); redoStack = []; histBtns(); }
+function applyState(list) {           // saves only what differs, then shows it
+  const ids = new Set(list.map(d => d.id));
+  devs.filter(d => !ids.has(d.id)).forEach(d => dropDev(d.id));
+  const cur = new Map(devs.map(d => [d.id, JSON.stringify(d)]));
+  list.forEach(d => { if (cur.get(d.id) !== JSON.stringify(d)) saveDev(d); });
+  devs = list; if (sel && !ids.has(sel)) sel = null;
+  histBtns(); render();
+}
+function undo() { if (!undoStack.length) return; redoStack.push(JSON.stringify(devs)); applyState(JSON.parse(undoStack.pop())); }
+function redo() { if (!redoStack.length) return; undoStack.push(JSON.stringify(devs)); applyState(JSON.parse(redoStack.pop())); }
+
+/* ---------- live data: what the dashboard reads from the UPS, vCenter, UniFi and TrueNAS (GET /api/rack/live) ----------
+   Each source: { id, group, name, short, t (a drawing), kinds (what it can be), match (words in a name that suggest it),
+   status ok/warn/bad, note, w (watts), m / u (Mb/s down / up), speed, via (the source it plugs into) and port, cpu, mem, up,
+   item (its page on the Servers tab) }. ups:<n> are the UPS's outlets: a device can take its watts from one. */
+let SIM = [], liveInfo = { linked: {}, errors: [] }, liveAt = 0;
+let live = { w: {}, m: {}, u: {}, b: null };
+const reEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const simState = { get outage() { return !!SIM.find(x => x.id === 'ups')?.ups?.battery; }, offline: '' };
+const HOLD = 60000;                     // how long a source that went missing keeps its last reading
+function takeLive(j) {
+  const now = Date.now(), fresh = (j.sources || []).map(x => ({ ...x, seen: now, kinds: x.kinds || [], match: (x.match || []).length ? new RegExp((x.match || []).map(reEsc).join('|'), 'i') : /(?!)/ }));
+  const ids = new Set(fresh.map(x => x.id));
+  SIM = fresh.concat(SIM.filter(x => !ids.has(x.id) && now - (x.seen || 0) < HOLD));
+  liveInfo = { linked: j.linked || {}, errors: j.errors || [] }; liveAt = Date.now();
+  const w = {}, m = {}, u = {};
+  for (const x of SIM) {
+    if (x.w != null) w[x.id] = +x.w;
+    if (x.m != null) { m[x.id] = +x.m; u[x.id] = +(x.u || 0); }
+  }
+  const ups = SIM.find(x => x.id === 'ups');
+  live = { w, m, u, b: ups?.ups?.charge ?? null };
+}
+let active = true;           // the Rack tab is on screen (the app says so); no asking while it's hidden
+async function refresh() {
+  if (!active || document.hidden) return;
+  try { takeLive(await api('/api/rack/live')); } catch { return; }
+  tick();
+}
+const stat = s => !s ? null : s.status;
+const noteOf = s => s.note;
+const offs = () => devs.filter(d => d.off), racked = () => devs.filter(d => !d.off);
+const util = e => e.speed ? Math.max(e.mbps || 0, e.up || 0) / e.speed : 0;
+const ucls = x => x >= .85 ? 'max' : x >= .6 ? 'hot' : '';
+const fmtS = m => fmtM(m);              // always the real unit (Mb/s or Gb/s)
+const dirs = e => `<span class="dn">▼ ${fmtS(e.mbps)}</span><span class="upx">▲ ${fmtS(e.up)}</span>`;
+const fmtSp = v => v >= 1000 ? (v / 1000) + ' Gb/s' : v + ' Mb/s';
+const outlets = () => SIM.filter(x => x.outlet);
+// linking takes the source's name too (the device can still be renamed afterwards)
+const linkTo = (d, id) => { d.src = id || undefined; const s = id && SIM.find(x => x.id === id); if (s) d.name = s.short; toParent({ type: 'hlm-linked' }); };
+const holder = id => { for (const d of devs) { if (d.src === id) return { d, name: d.name }; for (const [i, it] of (d.items || []).entries()) if (it.src === id) return { d, i, name: it.name }; } return null; };
+const src = d => d.src ? SIM.find(x => x.id === d.src) : null;
+const RANK = { ok: 1, warn: 2, bad: 3 };
+const fmtPorts = p => String(p).split(', ').map(x => (/^\d+$/.test(x) ? 'p' : '') + x).join(', ');
+// the port a device is plugged into, on a switch or gateway that's linked to UniFi: { idx, name, up, speed, down, up_mbps, poe }
+const portsOf = id => SIM.find(x => x.id === devs.find(p => p.id === id)?.src)?.ports || null;
+function fromPort(e, force) {
+  const pt = e.link && e.port != null && portsOf(e.link)?.find(p => String(p.idx) === String(e.port));
+  if (!pt || (e.mLive && !force)) return;
+  e.mbps = +pt.down || 0; e.up = +pt.up_mbps || 0; e.mLive = true; e.down = !pt.up;
+  if (pt.speed) e.speed = pt.speed;
+}
+// a modem shows the internet: the gateway's WAN traffic when UniFi has none of the modem's own
+function modemFromGateway(e) {
+  const g = devs.find(x => x.kind === 'gateway' && x.src && live.m[x.src] != null);
+  if (!g) return;
+  e.mbps = live.m[g.src]; e.up = live.u[g.src] || 0; e.mLive = true;
+  const gs = SIM.find(x => x.id === g.src); if (gs?.speed) e.speed = gs.speed;
+}
+// the Port field: a list of the switch's real ports when it's linked to UniFi, else a box to type in
+function portField(parent, cur, attr) {
+  const ps = parent && portsOf(parent);
+  if (!ps) return `<input ${attr} value="${esc(cur || '')}" placeholder="e.g. 3">`;
+  const known = ps.some(p => String(p.idx) === String(cur));
+  return `<select ${attr}><option value="">Not set</option>${cur && !known ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : ''}${ps.map(p => `<option value="${p.idx}"${String(p.idx) === String(cur) ? ' selected' : ''}>${esc(p.name || 'Port ' + p.idx)}${p.up ? ` · ${fmtSp(p.speed)} · ▼ ${fmtM(p.down)}` : ' · no link'}</option>`).join('')}</select>`;
+}
+function eff(d) {
+  if (d.kind === 'shelf') {                       // a shelf adds up what's on it
+    const es = (d.items || []).map(eff), w = es.filter(x => x.watts), m = es.filter(x => x.mbps);
+    const links = [...new Set(es.map(x => x.link).filter(Boolean))];
+    return { watts: w.reduce((a, x) => a + x.watts, 0), wLive: w.length > 0 && w.every(x => x.wLive), mbps: m.reduce((a, x) => a + x.mbps, 0), up: m.reduce((a, x) => a + (x.up || 0), 0),
+      speed: Math.min(...es.map(x => x.speed || 1000), 10000), down: es.length > 0 && es.every(x => x.down || !x.mbps) && es.some(x => x.down),
+      mLive: m.length > 0 && m.every(x => x.mLive), link: links[0], port: m.map(x => x.port).filter(Boolean).join(', '),
+      status: es.reduce((a, x) => (RANK[x.status] || 0) > (RANK[a] || 0) ? x.status : a, null), note: '', s: null, items: es,
+      label: (d.items || []).filter(it => !it.poweredOff).map(it => it.name).join(', ') || d.name };
+  }
+  // switched off / unplugged: no draw, no traffic, and no live readings
+  if (d.poweredOff) return { watts: 0, wLive: false, mbps: 0, up: 0, mLive: false, link: d.link, port: d.port, speed: num(d.speed) || 1000, status: null, note: 'Powered off', s: null, down: false, pOff: true };
+  const s = src(d), e = { watts: num(d.watts), wLive: false, mbps: num(d.mbps), up: Math.round(num(d.mbps) * .3), mLive: false, link: d.link, port: d.port,
+    speed: num(d.speed) || 1000, status: null, note: '', s, down: false };
+  const fromOutlet = () => { if (d.pwr && live.w[d.pwr] != null) { e.watts = Math.round(live.w[d.pwr]); e.wLive = true; e.outlet = SIM.find(x => x.id === d.pwr); } };
+  if (d.kind === 'modem' && !s) modemFromGateway(e);
+  if (d.kind === 'switch') {
+    const po = devs.filter(x => x.off && x.kind === 'ap').map(eff).filter(x => x.link === d.id && x.watts);
+    if (po.length) { e.poe = Math.round(po.reduce((a, x) => a + x.watts, 0)); e.watts = (num(d.watts) || 55) + e.poe; }
+  }
+  if (!s) { fromOutlet(); fromPort(e, false); if (e.mbps && devs.find(x => x.id === e.link)?.poweredOff) e.down = true; return e; }
+  e.status = stat(s); e.note = noteOf(s); e.down = !!s.down || s.linkup === false;
+  if (s.speed) e.speed = s.speed;
+  if (live.w[s.id] != null) { e.watts = Math.round(live.w[s.id]); e.wLive = true; }
+  if (live.m[s.id] != null) { e.mbps = live.m[s.id]; e.up = live.u[s.id] ?? 0; e.mLive = true; }
+  fromOutlet();
+  if (s.via && !(d.manual && d.link)) { const p = devs.find(x => x.src === s.via); if (p) { e.link = p.id; e.port = s.port; } }
+  if (d.manual && d.link) { e.link = d.link; e.port = d.port; fromPort(e, true); }
+  if (d.kind === 'modem' && live.m[s.id] == null) modemFromGateway(e);
+  if (e.mbps && devs.find(x => x.id === e.link)?.poweredOff) e.down = true;   // what it plugs into is off
+  return e;
+}
+const suggest = d => d.src || d.kind === 'shelf' ? null : SIM.find(s => s.kinds.includes(d.kind) && s.match.test(d.name + ' ' + d.model) && !holder(s.id));
+const suggestItem = it => it.src ? null : SIM.find(s => s.kinds.includes('server') && s.match.test(it.name) && !holder(s.id));
+function linkAll() {
+  const todo = [];
+  for (const d of devs) { const s = suggest(d); if (s) todo.push([d, d, s]); for (const it of d.items || []) { const t = suggestItem(it); if (t) todo.push([d, it, t]); } }
+  if (!todo.length) return;
+  snapshot();
+  const used = new Set(), touched = new Set();
+  for (const [d, o, s] of todo) if (!used.has(s.id)) { used.add(s.id); linkTo(o, s.id); touched.add(d); }
+  touched.forEach(saveDev); render();
+}
+function addFor(id) {
+  const DEF = { ups: 'ups2upro', modem: 'uci', gateway: 'udmpro', switch: 'usw24', server: 'sm2u', ap: 'u7pro', other: 'offother' };
+  const s = SIM.find(x => x.id === id), tp = TPL.find(x => x.t === s.t) || TPL.find(x => x.t === DEF[s.kinds[0]]) || TPL.find(x => x.t === 'srv1u');
+  const u = tp.off ? 1 : freeSpot(tp.h, tp.kind === 'ups');
+  if (u == null) { $('free').textContent = 'No ' + tp.h + 'U space free'; return; }
+  snapshot();
+  const d = tp.kind === 'shelf' ? { id: uid(), t: tp.t, name: 'Shelf', model: tp.model, kind: 'shelf', u, h: tp.h, items: [{ id: uid(), name: s.short, src: s.id }] }
+    : { id: uid(), t: tp.t, name: s.short, model: tp.model, kind: tp.kind, u, h: tp.h, face: tp.face, ports: tp.ports, bays: tp.bays, rated: tp.rated, off: tp.off, src: s.id };
+  devs.push(d); sel = d.id; saveDev(d); render();
+}
+function readings(d) {
+  const e = eff(d), s = e.s; if (!s) return '';
+  const row = (k, v, cls = '') => `<div><span>${k}</span><b class="${cls}">${v}</b></div>`;
+  const st = stat(s);
+  let h = row('Status', esc(noteOf(s)), st === 'warn' ? 'w' : st === 'bad' ? 'x' : 'g');
+  if (d.kind === 'ups') { const w = totalW(), R = ratedOf(d); h += row('Battery', `${batt()}% · ${simState.outage ? 'on battery' : 'on mains'}`) + row('Load', w + ' W' + (R ? ` <small>${Math.round(100 * w / R)}% of ${R} W</small>` : '')) + row('Runtime', runMin() + ' min'); }
+  else h += row('Power', e.outlet ? `${e.watts} W <small>${esc(e.outlet.name)}</small>` : e.wLive ? e.watts + ' W' + (d.kind === 'ap' ? ' <small>PoE</small>' : '') : e.poe ? `${e.watts} W <small>incl. ${e.poe} W PoE</small>` : e.watts ? e.watts + ' W <small>estimate</small>' : '—');
+  if (e.mLive) {
+    const uc = ucls(util(e));
+    h += row(d.kind === 'switch' ? 'Uplink' : d.kind === 'gateway' || d.kind === 'modem' ? 'Internet' : 'Traffic', `▼ ${fmtM(e.mbps)}<small>▲ ${fmtM(e.up)} up</small>`);
+    h += row(d.kind === 'modem' ? 'Plan' : 'Link', `${fmtSp(e.speed)}<small class="${uc === 'max' ? 'x' : uc === 'hot' ? 'w' : ''}">${Math.round(100 * util(e))}% busy</small>`);
+  }
+  if (s.cpu != null) h += row('CPU / memory', `${Math.round(s.cpu)}%${s.mem != null ? ' / ' + Math.round(s.mem) + '%' : ''}`);
+  if (s.up) h += row('Uptime', esc(s.up));
+  if (s.via) { const p = devs.find(x => x.src === s.via); h += row('Plugged into', p ? `${esc(p.name)} · port ${esc(s.port)}` : `${esc(SIM.find(x => x.id === s.via)?.short || 'UniFi')} (not in the rack)`); }
+  return h;
+}
+function drawLive() {
+  const L = liveInfo.linked || {}, miss = [['ups', 'the UPS'], ['vcenter', 'vCenter'], ['unifi', 'UniFi']].filter(([k]) => !L[k]).map(x => x[1]);
+  $('live-hint').innerHTML = (liveInfo.errors || []).map(x => `<span style="color:var(--bad)">${esc(x)}</span><br>`).join('')
+    + (miss.length ? `Not linked yet: ${miss.join(', ')}. <button class="lnk" data-open="#settings/integrations">Settings → Integrations</button>` : 'Link a device to show its readings. Wired servers find their switch port through UniFi.');
+  morph($('live-list'), (SIM.filter(s => !s.outlet).length ? '' : '<p class="hint">Nothing to link yet.</p>') + SIM.filter(s => !s.outlet).sort((a, b) => !!holder(a.id) - !!holder(b.id)).map(s => {     // not in the rack yet first
+    const hd = holder(s.id), d = hd?.d;
+    let cand = !d && devs.find(x => suggest(x) === s), candI = '';
+    if (!d && !cand) for (const x of devs) { const i = (x.items || []).findIndex(it => suggestItem(it) === s); if (i >= 0) { cand = x; candI = ':' + i; break; } }
+    const st = stat(s), dot = st === 'bad' ? '#e5534b' : st === 'warn' ? 'var(--bad)' : '#3fb68b';
+    return `<div class="li"><i class="ldot" style="background:${dot}"></i><span class="t"><b>${esc(s.short)}</b><span>${esc(s.group)} · ${esc(s.name)}</span></span>${
+      d ? `<button class="btn" data-pick="${esc(d.id)}">In rack</button>` : cand ? `<button class="btn pri" data-link="${esc(cand.id)}${candI}|${esc(s.id)}">Link</button>` : `<button class="btn" data-addsrc="${s.id}">Add</button>`}</div>`;
+  }).join(''));
+  $('link-all').disabled = !devs.some(d => suggest(d) || (d.items || []).some(suggestItem));
+}
+function showInfo() {
+  const d = devs.find(x => x.id === sel), box = $('info');
+  if (ui !== 'view' || !d) { box.hidden = true; return; }
+  const e = eff(d), rows = [];
+  const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+  let body = '';
+  if (d.kind === 'shelf') {
+    body = (d.items || []).length ? d.items.map(it => { const ie = eff(it); return `<div class="itm">${esc(it.name)}</div><div class="reads">${it.src ? readings(it) : row('Power', ie.watts ? ie.watts + ' W <small>estimate</small>' : '—') + row('Traffic', ie.mbps ? fmtM(ie.mbps) + ' <small>estimate</small>' : '—')}</div>`; }).join('') : '<p class="hint">Nothing on this shelf.</p>';
+  } else if (d.src || d.kind === 'ups') body = `<div class="reads">${d.src ? readings(d) : row('Battery', batt() + '% <small>sample</small>') + row('Load', totalW() + ' W')}</div>`;
+  else if (['drawer', 'blank', 'patch', 'pdu'].includes(d.kind)) body = '';
+  else body = `<div class="reads">${row('Power', e.outlet ? `${e.watts} W <small>${esc(e.outlet.name)}</small>` : e.watts ? e.watts + ' W <small>estimate</small>' : '—')}${row('Traffic', e.mbps ? fmtM(e.mbps) + ' <small>estimate</small>' : '—')}${e.link ? row('Plugged into', esc(devs.find(x => x.id === e.link)?.name || '') + (e.port ? ' · port ' + esc(e.port) : '')) : ''}</div><p class="hint" style="color:#8b95a3">Not linked to live data.</p>`;
+  box.innerHTML = `<h3>${esc(d.name)}<span class="sp"></span><button class="x" id="i-x" aria-label="Close">×</button></h3>
+    <div class="sub2">${esc(d.model || KINDS[d.kind])} · ${d.off ? 'off the rack' : `U${d.u}${d.h > 1 ? '–' + top(d) : ''}`}${d.poweredOff ? ' · powered off' : ''}</div>${body}
+    <div class="row">${e.s?.item ? `<button class="btn" data-open="#servers/${esc(e.s.item)}" style="background:#1b2129;border-color:#2b323c;color:#e6e9ee">Open in Servers</button>` : ''}<button class="btn" id="i-edit" style="background:#1b2129;border-color:#2b323c;color:#e6e9ee">Edit this</button></div>`;
+  box.hidden = false;
+  $('i-x').onclick = () => { sel = null; box.hidden = true; render(); };
+  $('i-edit').onclick = () => setMode('edit');
+}
+// put new cables and labels in place without restarting the moving strands (a full redraw makes them jump,
+// and on phones in the angled view the whole tilted layer flashes)
+// replace only the parts of the rack that changed: unchanged devices keep their photos (no reloading, no flicker)
+function morph(el, html) {
+  const t = document.createElement('div'); t.innerHTML = html;
+  const a = [...el.children], b = [...t.children];
+  if (a.length !== b.length || a.some((n, i) => n.tagName !== b[i].tagName)) { el.innerHTML = html; return; }
+  a.forEach((n, i) => { if (n.outerHTML !== b[i].outerHTML) n.replaceWith(b[i]); });
+}
+function morphFl(html) {
+  const fl = $('fl'), t = document.createElement('div'); t.innerHTML = html;
+  const a = [...fl.children], b = [...t.children];
+  if (a.length !== b.length || a.some((n, i) => n.tagName !== b[i].tagName)) { fl.innerHTML = html; return; }
+  a.forEach((n, i) => {
+    const m = b[i];
+    if (n.tagName.toLowerCase() === 'svg') {
+      const pa = n.children, pb = m.children;
+      if (pa.length !== pb.length || [...pa].some((p, j) => p.getAttribute('d') !== pb[j].getAttribute('d'))) { n.replaceWith(m); return; }
+      [...pa].forEach((p, j) => { for (const at of ['class', 'stroke-width', 'style']) { const v = pb[j].getAttribute(at); if (p.getAttribute(at) !== v) v == null ? p.removeAttribute(at) : p.setAttribute(at, v); } });
+    } else if (n.outerHTML !== m.outerHTML) {
+      if (n.getAttribute('style') !== m.getAttribute('style')) n.setAttribute('style', m.getAttribute('style') || '');
+      if (n.className !== m.className) n.className = m.className;
+      if (n.innerHTML !== m.innerHTML) n.innerHTML = m.innerHTML;
+    }
+  });
+}
+function tick() {
+  if (dragging || !anyLive()) return;
+  morph($('comp'), drawRack());          // status lights and screens on the faces
+  const fl = $('fl'); if (fl) morphFl(flows());
+  if (ui === 'edit') drawLive();
+  const w = totalW(); document.querySelectorAll('.lcd').forEach(l => { l.innerHTML = lcdInner(w, devs.some(d => d.kind === 'ups' && d.src)); });
+  subtitle(); capWarn();
+  const r = $('live-read'), d = devs.find(x => x.id === sel); if (r && d) r.innerHTML = readings(d);
+  if (ui === 'view' && !$('info').hidden && !$('info').contains(document.activeElement)) showInfo();
+  if (d?.items) document.querySelectorAll('[data-read]').forEach(el => { const it = d.items[+el.dataset.read]; if (it) el.innerHTML = readings(it); });
+}
+
+/* ---------- placement ---------- */
+const top = d => d.u + d.h - 1;
+const fits = (u, h, skip) => u >= 1 && u + h - 1 <= rack.size && !devs.some(d => !d.off && d.id !== skip && u <= top(d) && d.u <= u + h - 1);
+function freeSpot(h, fromBottom) {
+  const us = []; for (let u = 1; u + h - 1 <= rack.size; u++) us.push(u);
+  if (!fromBottom) us.reverse();
+  return us.find(u => fits(u, h));
+}
+const usedU = () => racked().reduce((a, d) => a + d.h, 0);
+
+function addTpl(t) {
+  const tp = TPL.find(x => x.t === t); if (!tp) return;
+  let u = null;
+  if (addAt != null) u = fits(addAt - tp.h + 1, tp.h) ? addAt - tp.h + 1 : fits(addAt, tp.h) ? addAt : null;   // its top at the chosen U, else its bottom
+  if (tp.off) u = 1;                              // off the rack: no U
+  else {
+    if (addAt != null && u == null) { $('free').textContent = `${tp.h}U doesn’t fit at U${addAt}`; return; }
+    if (u == null) u = freeSpot(tp.h, tp.kind === 'ups');
+    if (u == null) { $('free').textContent = 'No ' + tp.h + 'U space free'; return; }
+  }
+  addAt = null;
+  snapshot();
+  const n = devs.filter(d => d.t === t).length;
+  const gw = devs.find(d => d.kind === 'switch') || devs.find(d => d.kind === 'gateway') || devs.find(d => d.kind === 'modem');
+  const d = { id: uid(), t, name: tp.name + (n && !/Pro|Max/.test(tp.name) ? ' ' + (n + 1) : ''), model: tp.model, kind: tp.kind, u, h: tp.h,
+    face: tp.face, ports: tp.ports, bays: tp.bays, watts: tp.watts, mbps: tp.mbps, speed: tp.speed, rated: tp.rated, off: tp.off,
+    link: tp.kind === 'gateway' ? devs.find(x => x.kind === 'modem')?.id : tp.mbps && tp.kind !== 'modem' && gw ? gw.id : undefined };
+  if (tp.kind === 'shelf') { d.items = []; delete d.watts; delete d.mbps; delete d.link; }
+  devs.push(d);
+  if (tp.kind === 'modem') devs.filter(x => x.kind === 'gateway' && !x.link).forEach(x => { x.link = d.id; saveDev(x); });
+  sel = d.id; saveDev(d); render();
+}
+function duplicate(d) {
+  const u = d.off ? 1 : freeSpot(d.h, d.kind === 'ups');
+  if (u == null) { $('e-err').textContent = `There’s no free ${d.h}U space for a copy.`; return; }
+  snapshot();
+  const c = JSON.parse(JSON.stringify(d));
+  Object.assign(c, { id: uid(), u, name: d.name + ' copy' }); delete c.src;          // a live source belongs to one device
+  if (c.items) c.items = c.items.map(it => ({ ...it, id: uid(), src: undefined }));
+  devs.push(c); sel = c.id; saveDev(c); render(); drawSel();
+}
+function moveBy(id, dir) {
+  const d = devs.find(x => x.id === id); if (!d || d.off) return;
+  if (fits(d.u + dir, d.h, d.id)) { snapshot(); d.u += dir; saveDev(d); render(); return; }
+  const nb = devs.find(x => x.id !== d.id && !x.off && (dir > 0 ? x.u === top(d) + 1 : top(x) === d.u - 1));
+  if (!nb) { nope(id); return; }
+  snapshot();
+  if (dir > 0) { nb.u = d.u; d.u = nb.u + nb.h; } else { d.u = nb.u; nb.u = d.u + d.h; }
+  saveDev(d); saveDev(nb); render();
+}
+function nope(id) { const el = document.querySelector(`.dev[data-id="${CSS.escape(id)}"]`); if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); } }
+
+/* ---------- drawing ---------- */
+const yTop = d => TOP + CAP + (rack.size - top(d)) * U;
+const yMid = d => yTop(d) + d.h * U / 2;
+const ears = d => d.h > 1 ? '<span class="scr t" style="left:6px"></span><span class="scr b" style="left:6px"></span><span class="scr t" style="right:6px"></span><span class="scr b" style="right:6px"></span>' : '<span class="scr" style="left:6px"></span><span class="scr" style="right:6px"></span>';
+function front(d) {
+  const f = front0(d);
+  return !safeImg(d.photo) && ['gateway', 'switch', 'server', 'modem', 'ups', 'pdu', 'other'].includes(d.kind) ? f + ears(d) : f;
+}
+function front0(d) {
+  const p = safeImg(d.photo);
+  if (p) {
+    const e = d.leds?.length ? eff(d) : null, off = d.poweredOff || e && e.down;
+    const sp = e ? Math.max(.25, 1.6 - util(e) * 1.6 - Math.log10((e.mbps || 0) + 1) * .2) : 1;
+    return `<img src="${p}" alt="" onerror="photoGone(this)"><div class="gloss"></div>${(d.leds || []).map(([x, y], i) => `<i class="led${off ? ' off' : ''}" style="left:${x}%;top:${y}%;animation-duration:${sp.toFixed(2)}s;animation-delay:${((i * .37) % 1).toFixed(2)}s"></i>`).join('')}`;
+  }
+  const H = d.h * U;
+  if (d.kind === 'blank') return `<div class="face steel">${d.h > 1 || /vent/i.test(d.name + d.model) ? '<span class="vmesh"></span>' : ''}</div>${ears(d)}`;
+  if (d.kind === 'patch') {
+    const k = ['#2563eb', '#2563eb', '#16a34a', '#050607', '#eab308', '#2563eb', '#050607', '#16a34a'];
+    return `<div class="face steel" style="gap:4px">${Array.from({ length: Math.min(d.ports || 24, 48) }, (_, i) => `<span style="flex:1;height:15px;border-radius:2px;background:#050607;box-shadow:inset 0 0 0 1px #333841;border-top:3px solid ${k[i % 8]}"></span>`).join('')}</div><span class="scr" style="left:7px"></span><span class="scr" style="right:7px"></span>`;
+  }
+  if (d.kind === 'shelf') {
+    const its = d.items || [], w = its.length === 1 ? 46 : its.length === 2 ? 43 : 30;
+    const dot = it => { if (it.poweredOff) return '#4b525c'; const st = it.src ? stat(src(it)) : null; return st === 'warn' ? '#f59e0b' : st === 'bad' ? '#e5534b' : '#3fb68b'; };
+    return `<div class="srow" style="top:${d.h > 1 ? 10 : 5}px">${its.length ? its.map(it => `<div class="sitem${it.poweredOff ? ' poff' : ''}" style="width:${w}%;font-size:${d.h > 1 ? 12 : 11}px"><i style="background:${dot(it)};box-shadow:0 0 5px ${dot(it)}"></i><span>${esc(it.name)}</span></div>`).join('') : '<span class="sempty">Empty shelf</span>'}</div><div class="tray"></div>`;
+  }
+  if (d.kind === 'drawer') return `<div class="face steel" style="box-shadow:inset 0 0 0 1px #0a0b0d,inset 0 2px 0 rgba(255,255,255,.06),inset 0 -3px 0 rgba(0,0,0,.35);justify-content:center"><span style="width:${18 + d.h * 7}%;height:${d.h > 1 ? 12 : 8}px;border-radius:5px;background:linear-gradient(180deg,#6b727c,#2d3238);box-shadow:0 3px 5px rgba(0,0,0,.6)"></span></div><span class="scr" style="left:7px"></span><span class="scr" style="right:7px"></span>${d.h > 1 && d.name !== 'Drawer' ? `<span style="position:absolute;left:26px;bottom:6px;font-size:10.5px;color:#7d8794">${esc(d.name)}</span>` : ''}`;
+  if (d.kind === 'ups') { const w = totalW(); return `<div class="face ${d.face === 'dark' ? 'dark' : 'light'}" style="gap:14px"><span class="lcd">${lcdInner(w, !!d.src)}</span><span class="vent"></span><span style="width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 2px #5b626c,0 0 10px rgba(45,212,191,.6);background:radial-gradient(circle,#2dd4bf 30%,transparent 36%)"></span></div>`; }
+  if (d.kind === 'server') {
+    const b = Math.min(d.bays || 4, 36), cols = d.h >= 2 ? Math.ceil(b / Math.min(d.h, 3)) : b;
+    return `<div class="face dark"><span class="ear">${esc(d.name)}</span><span class="bays" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${'<span></span>'.repeat(b)}</span></div>`;
+  }
+  if (d.kind === 'modem') return `<div class="face ${d.face === 'dark' ? 'dark' : 'light'}" style="gap:14px"><span class="ear">${esc(d.name)}</span><span style="flex:none;width:30px;height:30px;border-radius:5px;background:#0d1318;box-shadow:inset 0 0 0 1px #5b626c,0 0 8px rgba(96,165,250,.35);display:grid;place-items:center"><i style="width:12px;height:12px;border-radius:50%;border:2px solid #60a5fa"></i></span><span style="flex:1"></span><span title="Coax" style="flex:none;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#d4af37 22%,#2a2f36 26%,#2a2f36 60%,#8d939c 64%)"></span><span class="pt on" style="flex:none;width:22px"></span></div>`;
+  if (d.kind === 'pdu') return `<div class="face dark"><span class="ear">${esc(d.name)}</span><span class="ports" style="grid-template-columns:repeat(8,minmax(0,1fr))">${Array.from({ length: 8 }, () => '<span style="height:22px;border-radius:4px;background:#07090c;box-shadow:inset 0 0 0 1px #3a424e"></span>').join('')}</span></div>`;
+  const n = Math.min(d.ports || 8, 52), rows = n > 16 ? 2 : 1, cols = Math.ceil(n / rows);
+  return `<div class="face ${d.face === 'dark' ? 'dark' : 'light'}"><span class="ear">${esc(d.name)}</span><span class="ports" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${Array.from({ length: n }, (_, i) => `<span class="pt ${(i * 7 + 3) % 5 ? 'on' : ''} ${i % 3 ? '' : 'b'}"></span>`).join('')}</span></div>`;
+}
+const upsLive = () => devs.some(d => d.kind === 'ups' && d.src === 'ups') ? SIM.find(x => x.id === 'ups') : null;
+const totalW = () => upsLive()?.w != null ? Math.round(upsLive().w) : devs.reduce((a, d) => a + (d.kind === 'ups' || d.off ? 0 : eff(d).watts), 0);   // the UPS's own measurement when it's linked   // off-rack gear is powered by PoE, counted in its switch
+const anyLive = () => devs.some(d => d.src || (d.items || []).some(it => it.src));
+const batt = () => upsLive()?.ups?.charge != null ? Math.round(upsLive().ups.charge) : 98;
+const ratedOf = d => d ? (d.src === 'ups' && upsLive()?.ups?.nominal) || num(d.rated) || (d.t === 'ups2upro' ? 1920 : 0) : 0;
+// UPS 2U Pro: about 22 minutes at half load (960 W) on a full battery; other UPSes scale from their rating
+const runMin = () => { if (upsLive()?.ups?.runtime != null) return Math.max(0, Math.round(upsLive().ups.runtime / 60));
+  const ups = devs.find(d => d.kind === 'ups'), R = ratedOf(ups) || 1500; return Math.max(1, Math.round(22 * Math.pow(R / 2 / Math.max(totalW(), 1), 1.15) * batt() / 100)); };
+const battCls = () => batt() > 50 ? '' : batt() > 20 ? ' mid' : ' low';
+function capWarn() {
+  const ups = devs.find(d => d.kind === 'ups'), R = ratedOf(ups), w = totalW(), el = $('capw');
+  if (!R || w < R * .8) { el.hidden = true; return; }
+  el.hidden = false; el.className = 'capw' + (w > R ? ' over' : '');
+  el.textContent = w > R ? `Rack draws ${w} W, more than the UPS can carry (${R} W)` : `Rack draws ${w} W, ${Math.round(100 * w / R)}% of the UPS’s ${R} W`;
+}
+const battSvg = b => `<svg class="bat" viewBox="0 0 26 12" aria-hidden="true"><rect x=".75" y=".75" width="21.5" height="10.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="23" y="3.5" width="2.2" height="5" rx="1" fill="currentColor"/><rect x="2.5" y="2.5" width="${(18 * b / 100).toFixed(1)}" height="7" rx="1.2" fill="currentColor"/></svg>`;
+const lcdInner = (w, live1) => { const ob = live1 && simState.outage; return `<b${ob ? ' style="color:#fbbf24;font-size:13px"' : ''}>${ob ? 'ON BATTERY' : w + ' W'}</b><span${ob ? ' style="color:#fbbf24"' : ''}>${battSvg(batt())}${batt()}% · ${runMin()} min${live1 ? '' : ' · sample'}</span>`; };
+const subtitle = () => {
+  const ups = devs.find(d => d.kind === 'ups');
+  if (isPhone()) { $('rk-sub').textContent = `${rack.size}U · ${usedU()}U used · ${totalW()} W`; return; }
+  $('rk-sub').textContent = `${rack.size}U · ${usedU()}U used · ${devs.length} devices · ${totalW()} W${anyLive() ? '' : ' (estimates)'}`;
+};
+// on a phone, off-rack gear sits in rows of small cards above the rack; these say how many fit and how much room they take
+// phone views, changed by swiping: 0 = numbers on the left with the rack close up (right half off screen),
+// 1 = the whole rack with no numbers, 2 = angled and zoomed out with numbers on both sides. Never saved.
+let phMode = 0;
+const PH_HINT = ['Swipe for the whole rack', 'Swipe for the angled view', 'Swipe back for the numbers'];
+// the part of the drawing a phone view shows, from phLeft to phRight, for a label scale kk
+const phLeft = kk => phMode === 0 ? Math.min(layoutLx - Math.max(PNETW + PPW + 8, 108) * kk - 10, 4) : phMode === 1 ? Math.min(layoutLx - 10, 300) : Math.min(layoutLx - PNETW * kk - 10, 4);
+const phRight = kk => phMode === 0 ? 600 : phMode === 1 ? 965 : Math.max(965, 956 + (rack.power && devs.some(d => d.kind === 'ups') ? 104 : PPW) * kk + 6);   // the UPS card is the widest thing on the right
+const PH_CARD = 128, PH_GAP = 10, PNETW = 86, PPW = 58;   // phone card, network label and power label widths
+const phCols = () => Math.max(1, Math.floor(($('stage').clientWidth - 16) / (PH_CARD * .85 + PH_GAP)));
+const phRows = () => Math.ceil(offs().length / phCols());
+const phRowH = () => 62 * labelK;
+const phAbove = () => offs().length ? Math.max(0, phRows() * phRowH() + 70 - TOP + 12) : 0;
+const compH = () => TOP + CAP + rack.size * U + BOT + 40;
+
+// spread a column of labels so none overlap: each keeps its own height (in drawing units at this zoom)
+// Labels sit centred on y and are h tall (on-screen px). Spread a column so none overlap, with a
+// cushion between them; sizes are in drawing units at this zoom (labels keep a fixed screen size).
+const CUSHION = 8, NETW = 200;          // NETW: the widest a network label gets (on-screen px)
+// A pinned label (the UPS card) keeps its place; the others move up or down around it.
+function spread(list) {
+  const k = labelK, gap = CUSHION * k, half = l => l.h * k / 2;
+  list.sort((a, b) => a.y - b.y);
+  const down = from => { for (let i = from + 1; i < list.length; i++) { const need = list[i - 1].y + half(list[i - 1]) + gap + half(list[i]); if (list[i].y < need) list[i].y = need; } };
+  const pins = list.map(l => l.y);
+  down(0);
+  list.forEach((l, i) => {
+    if (!l.pin || l.y === pins[i]) return;
+    l.y = pins[i];
+    for (let j = i - 1; j >= 0; j--) { const lim = list[j + 1].y - half(list[j + 1]) - gap - half(list[j]); if (list[j].y > lim) list[j].y = lim; else break; }
+    down(i);
+  });
+  return list.map(l => l.html(l.y)).join('');
+}
+let layoutLx = 230;                      // where the network labels end on the left (set by flows, used by fit)
+let labelK = 1;
+function flows() {
+  const H = compH(); let svg = '', labels = '';
+  const pwrL = [], netL = [], PH = isPhone(), PM = phMode, phW = new Map();   // phones: see phMode
+  let phUps = '';
+  const E = new Map(devs.map(d => [d.id, eff(d)]));
+  const tagW = e => e.wLive ? '<i class="lv"></i>' : '', tagM = e => e.mLive ? '<i class="lv"></i>' : '';
+  const ups = devs.find(d => d.kind === 'ups'), onBatt = !!(ups && ups.src && simState.outage);
+  if (rack.power && ups) {
+    const uy = yMid(ups), X = 936, my = uy + 36, R0 = 839;
+    const fed = devs.filter(d => !d.off && d.kind !== 'ups' && E.get(d.id).watts);
+    let trunk = '', glow = '';
+    for (const d of fed) {
+      const e = E.get(d.id), y = yMid(d), s = y < uy ? -1 : 1, w = e.watts;
+      const path = `M839 ${uy} H918 Q${X} ${uy} ${X} ${uy + s * 18} V${y - s * 18} Q${X} ${y} 918 ${y} H839`;
+      const cw = 4.5 + Math.min(w, 300) / 80;
+      trunk += `<path class="cp" stroke-width="${(cw + 2).toFixed(1)}" d="${path}"/><path class="cj p" stroke-width="${cw.toFixed(1)}" d="${path}"/><path class="ch" stroke-width="1" d="${path}"/>`;
+      trunk += `<path class="gl p${onBatt ? ' batt' : ''}" stroke-width="${(5 + w / 30).toFixed(1)}" d="${path}"/>`;
+      glow += `<path class="fp${onBatt ? ' batt' : ''}" stroke-width="${(1.6 + w / 40).toFixed(1)}" d="${path}"/>`;
+      if (PH && PM === 0) phW.set(d.id, e);
+      else if (PH && PM === 2) pwrL.push({ y, h: 22, html: yy => `<div class="lbl phs" style="left:956px;top:${yy}px"><span class="pill p${onBatt ? ' bt' : ''}">${tagW(e)}${w} W</span></div>` });
+      else if (!PH) pwrL.push({ y, h: 26, html: yy => `<div class="lbl" style="left:956px;top:${yy}px"><span class="pill p${onBatt ? ' bt' : ''}">${tagW(e)}${w} W</span><small>${e.poe ? `${esc(d.name.split(' ')[0])} · incl. ${e.poe} W PoE` : esc(e.label || d.name) + (e.wLive ? '' : ' · est.')}</small></div>` });
+    }
+    // mains into the UPS (cut, with an outage)
+    trunk += `<path class="cp" stroke-width="9" d="M1150 ${my} H839"/><path class="cj p" stroke-width="7" d="M1150 ${my} H839"/><path class="ch" stroke-width="1" d="M1150 ${my} H839"/>`;
+    glow += `<path class="${onBatt ? 'mains-out' : 'fp'}" stroke-width="2.6" d="M1150 ${my} H839"/>`;
+    svg = trunk + glow;
+
+    const R = ratedOf(ups), tw = totalW();
+    // one card for the UPS: what it's putting out, its battery, and whether mains is on
+    if (PH && PM !== 1) {     // phones: a small card level with the UPS
+      phUps = `<span class="upsph${onBatt ? ' ob' : ''}"><span class="b${battCls()}">${battSvg(batt())}<b>${batt()}%</b> · ${runMin()} min</span><span>${onBatt ? 'On battery · ' : ''}${tw} W${R ? ` · ${Math.round(100 * tw / R)}%` : ''}</span></span>`;
+      if (PM === 2) pwrL.push({ y: uy - 30, h: 40, html: yy => `<div class="lbl phs" style="left:956px;top:${yy}px">${phUps}</div>` });
+      else if (!rack.net) labels += `<div class="lbl r phs" style="right:${1200 - layoutLx}px;top:${uy}px">${phUps}</div>`;
+    }
+    if (!PH) pwrL.push({ y: my - (42 + CUSHION) * labelK, h: 84, pin: true, html: yy => `<div class="lbl upsl${R && tw > R ? ' over' : ''}${onBatt ? ' ob' : ''}" style="left:952px;top:${yy}px">
+      <div class="u1"><b>${tw} W</b><span>out${R ? ` · ${Math.round(100 * tw / R)}% load` : ''}</span></div>
+      <div class="u2 b${battCls()}">${battSvg(batt())}<b>${batt()}%</b><span>· ${runMin()} min${ups.src ? '' : ' · sample'}</span></div>
+      <div class="u3"><i></i>${onBatt ? 'Mains out · on battery' : 'On mains'}</div></div>` });
+    labels += spread(pwrL);
+  }
+  if (rack.net) {
+    const kids = devs.filter(d => { const e = E.get(d.id); return !d.off && e.link && hasNet(e) && devs.some(x => x.id === e.link && !x.off); });
+    const offList = offs(), offParent = d => { const l = E.get(d.id).link; return l && devs.find(x => x.id === l && !x.off); };
+    const pset = new Set(kids.map(d => E.get(d.id).link)); offList.forEach(d => { const p = offParent(d); if (p) pset.add(p.id); });
+    const parents = [...pset].map(id => devs.find(x => x.id === id)).sort((a, b) => yMid(a) - yMid(b));
+    const lane = new Map(parents.map((p, i) => [p.id, 306 - i * 26]));
+    const gw = devs.find(d => d.kind === 'modem') || devs.find(d => d.kind === 'gateway');
+    const outer = 306 - parents.length * 26, lx = outer - (gw ? 26 : 0) - 4;
+    layoutLx = lx;
+    let base = '', glow = '';
+    const lanePath = (ya, yb, X) => { const s = yb < ya ? -1 : 1, r = Math.min(18, Math.abs(yb - ya) / 2); return `M${L} ${ya} H${X + r} Q${X} ${ya} ${X} ${ya + s * r} V${yb - s * r} Q${X} ${yb} ${X + r} ${yb} H${L}`; };
+    const sw = m => (1 + Math.log10(m + 1) * .9).toFixed(1);
+    const cable = (pDown, pUp, pBase, e) => {     // a dark cable with a strand each way: down to the device, up from it
+      const uc = ucls(util(e));
+      base += `<path class="cn" stroke-width="8.5" d="${pBase}"/><path class="cj n" stroke-width="6.5" d="${pBase}"/><path class="ch" stroke-width="1" d="${pBase}"/>`;
+      if (e.down) { glow += `<path class="fn dead" stroke-width="2.4" d="${pBase}"/>`; return; }
+      base += `<path class="gl ${uc}" stroke-width="${(4.5 + sw(e.mbps) * 1.6).toFixed(1)}" d="${pBase}"/>`;
+      if (e.mbps >= .05) glow += `<path class="fn ${uc}" stroke-width="${sw(e.mbps)}" style="animation-duration:${dur(e.mbps)}s" d="${pDown}"/>`;   // an idle link: just the cable
+      if (e.up >= .05) glow += `<path class="fn up ${uc}" stroke-width="${sw(e.up)}" style="animation-duration:${dur(e.up)}s" d="${pUp}"/>`;
+    };
+    const wpill = e => `<span class="pill p${onBatt ? ' bt' : ''}">${tagW(e)}${e.watts} W</span>`;
+    const pill = (e, txt) => `<span class="pill n ${e.down ? 'dead' : ucls(util(e))}">${e.down ? 'No link' : tagM(e) + txt}</span>`;
+    if (gw && !gw.poweredOff) {
+      const e = E.get(gw.id), y = yMid(gw) - 6, X = outer;
+      const dn = (yy, XX) => `M${XX} ${TOP - 30} V${yy - 18} Q${XX} ${yy} ${XX + 18} ${yy} H${L}`;
+      const upp = (yy, XX) => `M${L} ${yy} H${XX + 18} Q${XX} ${yy} ${XX} ${yy - 18} V${TOP - 30}`;
+      cable(dn(y - 2, X - 2), upp(y + 2, X + 2), dn(y, X), e);
+      if (PH && PM !== 1) netL.push({ y: TOP - 30, h: 50, pin: true, html: yy => `<div class="lbl r phs" style="right:${1200 - X + 10}px;top:${yy}px">${pill(e, `<em>Internet</em>${dirs(e)}`)}</div>` });
+      else if (!PH) labels += `<div class="lbl r hdr" style="right:${1200 - X + 10}px;top:${TOP - 32}px">${pill(e, `Internet ${dirs(e)}`)}</div>`;
+    }
+    for (const d of kids) {
+      const e = E.get(d.id), p = devs.find(x => x.id === e.link), X = lane.get(p.id), py = yMid(p) + 6, y = yMid(d) + (d.kind === 'switch' ? -6 : 0);
+      cable(lanePath(py - 2, y - 2, X - 2), lanePath(y + 2, py + 2, X + 2), lanePath(py, y, X), e);
+      if (PH && PM !== 1) { const pw = PM === 0 && phW.get(d.id); phW.delete(d.id);
+        netL.push({ y, h: 36, html: yy => `<div class="lbl r phs" style="right:${1200 - lx}px;top:${yy}px">${pill(e, dirs(e))}${pw ? wpill(pw) : ''}</div>` }); }
+      else if (!PH) netL.push({ y, h: 40, html: yy => `<div class="lbl r" style="right:${1200 - lx}px;top:${yy}px">${pill(e, dirs(e))}<small>${esc(e.label || d.name)}${e.port ? ' · ' + esc(fmtPorts(e.port)) : ''}${e.mLive || e.down ? '' : ' · est.'}</small></div>` });
+    }
+    if (PH && PM === 0 && phUps) netL.push({ y: yMid(ups), h: 40, html: yy => `<div class="lbl r phs" style="right:${1200 - lx}px;top:${yy}px">${phUps}</div>` });
+    if (PH && PM === 0) for (const [id, pe] of phW) { const d = devs.find(x => x.id === id); netL.push({ y: yMid(d), h: 22, html: yy => `<div class="lbl r phs" style="right:${1200 - lx}px;top:${yy}px">${wpill(pe)}</div>` }); }
+    if (offList.length && PH) {                    // phone: rows of small cards above the rack, cabled over its top
+      const k = labelK, cols = phCols(), rows = Math.ceil(offList.length / cols), rowH = phRowH(), step = (PH_CARD + PH_GAP) * k;
+      const mid = (phLeft(k) + phRight(k)) / 2;   // middle of what's on screen
+      offList.forEach((d, i) => {
+        const e = E.get(d.id), p = offParent(d), col = i % cols, row = Math.floor(i / cols);
+        const inRow = Math.min(cols, offList.length - row * cols), cx = mid + (col - (inRow - 1) / 2) * step;
+        const cy = TOP - 70 - (rows - row - .5) * rowH, nbot = cy + 24 * k;
+        if (p && hasNet(e) && row === rows - 1) {      // cards in the row nearest the rack get a cable
+          const X = lane.get(p.id), py = yMid(p) + 6, yb = TOP - 44 - i * 8;
+          const path = o => `M${L} ${py + o} H${X + o + 18} Q${X + o} ${py + o} ${X + o} ${py + o - 18} V${yb + o + 18} Q${X + o} ${yb + o} ${X + o + 18} ${yb + o} H${cx + o - 18} Q${cx + o} ${yb + o} ${cx + o} ${yb + o - 18} V${nbot}`;
+          const rev = o => `M${cx + o} ${nbot} V${yb + o - 18} Q${cx + o} ${yb + o} ${cx + o - 18} ${yb + o} H${X + o + 18} Q${X + o} ${yb + o} ${X + o} ${yb + o + 18} V${py + o - 18} Q${X + o} ${py + o} ${X + o + 18} ${py + o} H${L}`;
+          cable(path(-2), rev(2), path(0), e);
+        }
+        const ph = safeImg(d.photo);
+        labels += `<div class="apn ph-n${d.poweredOff ? ' poff' : ''}" style="left:${cx}px;top:${cy}px"><span class="apic${ph ? ' ph' : ''}${ph && d.photoShape === 'circle' ? ' round' : ''}">${ph ? `<img src="${ph}" alt="" onerror="photoGone(this)">` : ''}</span><span class="apt"><b>${esc(d.name)}</b>${d.poweredOff ? '<small>Powered off</small>' : hasNet(e) && PM !== 1 ? pill(e, dirs(e)) : ''}</span></div>`;
+      });
+    } else if (offList.length) {                   // gear that isn't rack-mounted: a column left of the rack
+      const k = labelK, nx = Math.min(-25, lx - NETW * k - 22), step = Math.max(86, (68 + CUSHION + 6) * k), p0 = offList.map(offParent).find(Boolean);
+      const first = Math.max(TOP + 70, Math.min((p0 ? yMid(p0) : TOP + CAP) + 110, TOP + CAP + rack.size * U - offList.length * step + 40));
+      offList.forEach((d, i) => {
+        const e = E.get(d.id), cy = first + i * step, p = offParent(d);
+        if (p && hasNet(e)) {
+          const X = lane.get(p.id), py = yMid(p) + 6;
+          const dn = o => `M${L} ${py + o} H${X + o + 18} Q${X + o} ${py + o} ${X + o} ${py + o + (cy > py ? 18 : -18)} V${cy + o + (cy > py ? -18 : 18)} Q${X + o} ${cy + o} ${X + o - 18} ${cy + o} H${nx}`;
+          const upp = o => `M${nx} ${cy + o} H${X + o - 18} Q${X + o} ${cy + o} ${X + o} ${cy + o + (cy > py ? -18 : 18)} V${py + o + (cy > py ? 18 : -18)} Q${X + o} ${py + o} ${X + o + 18} ${py + o} H${L}`;
+          cable(dn(-2), upp(2), dn(0), e);
+          netL.push({ y: cy, h: 12, pin: true, html: () => '' });     // keep labels off this cable's run
+        }
+        const st = e.s ? stat(e.s) : null, ph = safeImg(d.photo);   // a powered-off node has no source, so no status dot
+        labels += `<div class="apn${d.id === sel ? ' sel' : ''}${d.poweredOff ? ' poff' : ''}" data-id="${esc(d.id)}" style="right:${1200 - nx}px;top:${cy}px" title="${esc(d.name)}">
+          <span class="apic${ph ? ' ph' : ''}${ph && d.photoShape === 'circle' ? ' round' : ''}">${ph ? `<img src="${ph}" alt="" onerror="photoGone(this)">` : ''}${st ? `<i style="background:${st === 'bad' ? '#e5534b' : st === 'warn' ? '#f59e0b' : '#3fb68b'}"></i>` : ''}</span>
+          <span class="apt"><b>${esc(d.name)}</b>${hasNet(e) ? `<span class="pill n ${e.down ? 'dead' : ucls(util(e))}">${e.down ? 'No link' : dirs(e)}</span>` : ''}<small>${d.poweredOff ? 'Powered off' : e.port ? 'port ' + esc(e.port) : p ? 'on ' + esc(p.name) : 'not plugged in'}${e.watts ? ` · ${d.kind === 'ap' ? 'PoE ' : ''}${e.watts} W` : ''}${e.mLive || !e.mbps ? '' : ' · est.'}</small></span></div>`;
+      });
+      labels += `<div class="lbl top r" style="right:${1200 - nx}px;top:${first - 34 * k - 10 * k}px"><small style="max-width:none">Off the rack</small></div>`;
+    }
+    labels += spread(netL);
+    svg += base + glow;
+  }
+  return `<svg class="flows" width="1200" height="${H}" viewBox="0 0 1200 ${H}" aria-hidden="true">${svg}</svg>${labels}`;
+}
+const dur = m => (Math.round(Math.max(.3, 2 - Math.log10(m + 1) * .5) * 4) / 4).toFixed(2);   // in quarter-second steps so it rarely changes
+
+function drawRack() {
+  const N = rack.size, H = compH(), bodyH = N * U, y0 = TOP + CAP;
+  let h = `<div class="toppanel" style="left:309px;top:${TOP - 306}px;width:582px;height:300px;transform-origin:bottom center;transform:rotateX(90deg);background:radial-gradient(circle,#050607 1.6px,transparent 2px) 0 0/9px 9px,linear-gradient(180deg,#23272e,#2d323a);box-shadow:inset 0 0 0 1px #343943"></div>
+  <div class="sidepanel" style="left:891px;top:${TOP - 6}px;width:300px;height:${CAP + bodyH + BOT + 12}px;transform-origin:left center;transform:rotateY(90deg);background:repeating-linear-gradient(180deg,transparent 0 60px,rgba(0,0,0,.28) 60px 62px),linear-gradient(90deg,#191c21,#101215);box-shadow:inset 0 0 0 1px #2a2e35"></div>
+  <div class="cab" style="left:309px;top:${TOP - 6}px;width:582px;height:${CAP + bodyH + BOT + 12}px"></div>
+  <div class="cap" style="top:${TOP}px;height:${CAP}px;border-radius:5px 5px 0 0"></div>
+  <div class="floorsh" style="left:230px;top:${y0 + bodyH + BOT - 10}px;width:740px;height:70px"></div>
+  <div class="cap bot" style="top:${y0 + bodyH}px;height:${BOT}px;border-radius:0 0 5px 5px"></div>
+  <div style="position:absolute;left:340px;top:${y0 + bodyH + BOT + 6}px;width:26px;height:16px;border-radius:0 0 8px 8px;background:linear-gradient(180deg,#2a2e35,#0d0f12)"></div>
+  <div style="position:absolute;left:834px;top:${y0 + bodyH + BOT + 6}px;width:26px;height:16px;border-radius:0 0 8px 8px;background:linear-gradient(180deg,#2a2e35,#0d0f12)"></div>
+  <div class="post" style="left:317px;top:${y0}px;height:${bodyH}px"></div><div class="post" style="left:839px;top:${y0}px;height:${bodyH}px;transform:scaleX(-1)"></div>
+  <div class="holes" style="left:346px;top:${y0}px;height:${bodyH}px"></div><div class="holes" style="left:842px;top:${y0}px;height:${bodyH}px"></div>`;
+  for (let u = N; u >= 1; u--) { const y = y0 + (N - u) * U; h += `<span class="un" style="left:319px;top:${y}px">${u}</span><span class="un" style="left:857px;top:${y}px">${u}</span>`; }
+  h += `<div class="bay" style="top:${y0}px;height:${bodyH}px">`;
+  for (let u = N; u >= 1; u--) if (!racked().some(d => u >= d.u && u <= top(d))) h += `<button class="slot${addAt === u ? ' at' : ''}" data-u="${u}" style="top:${(N - u) * U}px" aria-label="Empty U${u}" title="Empty U${u}"></button>`;
+  for (const d of racked()) {
+    h += `<button class="dev${d.id === sel ? ' sel' : ''}${d.poweredOff ? ' poff' : ''}" data-id="${esc(d.id)}" style="top:${(N - top(d)) * U}px;height:${d.h * U}px" aria-label="${esc(d.name)}, U${d.u}${d.h > 1 ? '–' + top(d) : ''}${d.src ? ', linked' : ''}${d.poweredOff ? ', powered off' : ''}">${front(d)}${d.poweredOff ? '<span class="offb">Powered off</span>' : ''}${(() => { const st = d.poweredOff ? null : d.src ? stat(src(d)) : d.kind === 'shelf' ? eff(d).status : null; return st ? `<span class="st ${st}"></span>` : ''; })()}${d.id === sel ? `<span class="tag">${esc(d.name)}</span>` : ''}${d.id === sel && ui === 'edit' && rack.view !== 'ang' ? '<span class="rz" data-rz title="Drag to change its height"></span>' : ''}</button>`;
+  }
+  h += `<div class="sheen"></div></div>`;
+  if (!racked().length) h += `<div class="empty"><p>Empty rack. Add equipment from the list.</p></div>`;
+  return h;
+}
+
+function fit() {
+  const st = $('stage'), H = compH(), w = st.clientWidth;
+  const hudH = $('hud').offsetHeight;
+  const maxH = Math.max(380, window.innerHeight - hudH - 16);
+  // the part of the drawing that holds the rack, its labels and off-rack gear; labels keep their screen size,
+  // so the edges depend on the zoom, which depends on the edges: settle it in a few rounds
+  let X0 = 4, VW = 1146;
+  for (let i = 0; i < 4; i++) {
+    const kk = isPhone() ? .85 / scale : Math.min(1 / scale, 1.6), netLeft = layoutLx - NETW * kk - 10;
+    X0 = Math.min(4, offs().length ? Math.min(-25, layoutLx - NETW * kk - 22) - 250 * kk - 10 : netLeft);
+    VW = Math.max(1150, 952 + 215 * kk) - X0;
+    if (isPhone()) { X0 = phLeft(kk); VW = phRight(kk) - X0; }   // phones: what the current swipe view shows
+    // "Fit width" (the default) fills the stage's width and the page scrolls; "Whole rack" fits it on screen
+    const fitW = Math.min(w / VW, isPhone() ? 3 : 1.05) * (rack.view === 'ang' ? .84 : 1), fitAll = Math.min(fitW, maxH / H);   // the angle's near side comes forward
+    const zm = isPhone() ? 'width' : zoom;   // phones always fit the width
+    scale = zm === 'all' ? fitAll : Math.min(fitW * (typeof zm === 'number' ? zm : 1), 2.2);
+  }
+  $('z-fit').classList.toggle('on', zoom === 'width'); $('z-all').classList.toggle('on', zoom === 'all');
+  $('z-out').disabled = typeof zoom === 'number' && zoom <= .6; $('z-in').disabled = scale >= 2.2;
+  $('scaler').style.transform = `scale(${scale})`;
+  // labels stay one size on screen; when zoomed far out they're allowed to shrink a little so they don't pile up
+  const k = isPhone() ? .85 / scale : Math.min(1 / scale, 1.6);
+  $('scaler').style.setProperty('--k', k.toFixed(3));
+  if (Math.abs(k - labelK) > .01) { labelK = k; morphFl(flows()); }   // label spacing depends on their size
+  $('scaler').style.width = '1200px'; $('scaler').style.height = H + 'px'; $('comp').style.height = H + 'px'; $('fl').style.height = H + 'px';
+  const above = isPhone() ? phAbove() : 0;   // phones: room above the rack for off-rack gear
+  // the stage is at least the window's height; a drawing shorter than that sits in the middle of the room under the controls
+  const contentH = (H + above + (isPhone() && rack.view === 'ang' ? 60 : 0)) * scale;   // the tilt pushes the bottom corner down a little
+  const room = window.innerHeight - hudH, pad = contentH < room ? (room - contentH) / 2 : 0;
+  st.style.height = Math.ceil(Math.max(contentH + hudH, window.innerHeight)) + 'px';
+  $('scaler').style.marginTop = (hudH + pad + above * scale) + 'px'; st.style.setProperty('--hud', hudH + 'px');
+  const over = !isPhone() && VW * scale > w + 1;   // phones never scroll sideways: swiping changes the view
+  st.style.overflowX = over ? 'auto' : 'hidden';
+  // the rack in the middle of the window when there's room; otherwise as near the middle as keeps everything
+  // (off-rack gear, labels) on screen. Phones keep their swipe views' own framing.
+  let ml = (w - VW * scale) / 2 - X0 * scale;
+  if (!isPhone() && !over) ml = Math.min(Math.max(w / 2 - 600 * scale, -X0 * scale), w - (X0 + VW) * scale);
+  $('scaler').style.marginLeft = (over ? -X0 * scale : ml) + 'px';
+}
+
+/* ---------- side panel ---------- */
+// where a device's watts come from: what you type, or a UPS outlet (UniFi's UPSes measure each one)
+const pwrOpts = cur => `<option value="">The number typed here</option>${outlets().map(o => `<option value="${esc(o.id)}"${o.id === cur ? ' selected' : ''}>UPS ${esc(o.name)}${o.w != null ? ` · ${Math.round(o.w)} W now` : ''}</option>`).join('')}${cur && !outlets().some(o => o.id === cur) ? `<option value="${esc(cur)}" selected>UPS outlet ${esc(cur.split(':')[1])} (not reading)</option>` : ''}`;
+const CANOFF = d => !['blank', 'patch', 'drawer', 'shelf', 'ups', 'pdu'].includes(d.kind);
+function drawSel() {
+  const d = devs.find(x => x.id === sel), c = $('c-sel');
+  if (!d) { c.innerHTML = `<h2>Selected</h2><p class="hint">Click a device in the rack to edit it, or click an empty space to see its U number.</p>`; return; }
+  const opts = devs.filter(x => x.id !== d.id && (d.kind === 'gateway' ? x.kind === 'modem' : ['gateway', 'switch', 'modem'].includes(x.kind)));
+  const PASSIVE = ['blank', 'patch', 'pdu', 'ups', 'drawer', 'shelf'], isShelf = d.kind === 'shelf';
+  const noLink = d.kind === 'modem' || (d.kind === 'gateway' && !opts.length) || PASSIVE.includes(d.kind);
+  const E = eff(d), sg = suggest(d), lv = !!E.s;
+  const srcOpts = SIM.filter(s => s.kinds.includes(d.kind) || s.id === d.src);
+  c.innerHTML = `<h2>${esc(d.name)}<span class="sp"></span><small>${d.off ? 'Off the rack' : `U${d.u}${d.h > 1 ? '–' + top(d) : ''}`}</small></h2>
+  ${PASSIVE.includes(d.kind) && d.kind !== 'ups' || !srcOpts.length ? '' : `<div class="f"><label class="w">Live data<select id="e-src"><option value="">Not linked (uses the numbers you type)</option>${srcOpts.map(s => { const o = devs.find(x => x.src === s.id && x.id !== d.id); return `<option value="${s.id}"${s.id === d.src ? ' selected' : ''}${o ? ' disabled' : ''}>${esc(s.group)}: ${esc(s.name)}${o ? ' (linked to ' + esc(o.name) + ')' : ''}</option>`; }).join('')}</select></label></div>`}
+  ${sg ? `<div class="sugg"><span>Looks like <b>${esc(sg.group)}: ${esc(sg.name)}</b></span><button class="btn pri" id="e-sugg">Link it</button></div>` : ''}
+  ${lv ? `<div class="reads" id="live-read">${readings(d)}</div>` : ''}
+  <div class="f">
+    <label>Name<input id="e-name" value="${esc(d.name)}"></label>
+    <label>Model<input id="e-model" value="${esc(d.model)}"></label>
+    ${d.off ? '' : `<label>Bottom U<input id="e-u" type="number" min="1" max="${rack.size}" value="${d.u}"></label>
+    <label>Height<select id="e-h">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === d.h ? ' selected' : ''}>${n}U</option>`).join('')}</select></label>`}
+    <label>Type<select id="e-kind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${k === d.kind ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+${['shelf', 'drawer', 'blank', 'patch'].includes(d.kind) || d.off ? '' : `<label>Front color<select id="e-face"><option value="light"${d.face === 'light' ? ' selected' : ''}>Silver</option><option value="dark"${d.face !== 'light' ? ' selected' : ''}>Black</option></select></label>`}
+    ${PASSIVE.includes(d.kind) ? '' : `<label>${d.kind === 'ap' ? 'PoE draw' : 'Power'} (W)${E.wLive ? ' · live' : ''}<input id="e-w" type="number" min="0" value="${E.wLive ? '' : num(d.watts) || ''}" placeholder="${E.outlet ? 'from the UPS outlet' : E.wLive ? 'from ' + esc(E.s?.group || 'live data') : 'none'}"${E.wLive ? ' disabled' : ''}></label>`}
+    ${PASSIVE.includes(d.kind) || d.kind === 'ap' || !(outlets().length || d.pwr) ? '' : `<label class="w">Power from<select id="e-pwr">${pwrOpts(d.pwr)}</select></label>`}
+    ${PASSIVE.includes(d.kind) ? '' : `<label>Traffic down (Mb/s)${E.mLive ? ' · live' : ''}<input id="e-m" type="number" min="0" value="${E.mLive ? '' : num(d.mbps) || ''}" placeholder="${E.mLive ? 'from UniFi' : 'none'}"${E.mLive ? ' disabled' : ''}></label>`}
+    ${PASSIVE.includes(d.kind) ? '' : d.kind === 'modem' || (d.kind === 'gateway' && !devs.some(x => x.kind === 'modem'))
+      ? `<label>Internet plan (Mb/s)<input id="e-speed" type="number" min="1" value="${E.s?.speed && d.kind === 'modem' ? E.s.speed : num(d.speed) || 1000}"${E.s?.speed && d.kind === 'modem' ? ' disabled' : ''}></label>`
+      : `<label>Link speed${E.s?.speed ? ' · live' : ''}<select id="e-speed"${E.s?.speed ? ' disabled' : ''}>${[100, 1000, 2500, 5000, 10000, 25000].map(v => `<option value="${v}"${v === E.speed ? ' selected' : ''}>${fmtSp(v)}</option>`).join('')}</select></label>`}
+    ${d.kind === 'ups' ? `<label>Rated (W)<input id="e-rated" type="number" min="1" value="${ratedOf(d) || ''}" placeholder="e.g. 1500"></label>` : ''}
+    ${noLink ? '' : (() => {
+      const auto = lv && E.s.via && devs.find(x => x.src === E.s.via), man = d.manual && d.link;
+      const first = auto ? `Found by UniFi: ${esc(auto.name)} · port ${esc(E.s.port)}` : 'Nothing';
+      return `<label>Plugs into<select id="e-link"><option value="">${first}</option>${opts.map(o => `<option value="${esc(o.id)}"${o.id === (auto && !man ? '' : d.link) ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
+    <label>Port${auto && !man ? '' : portField(d.link, d.port, 'id="e-port"')}${auto && !man ? `<input value="${esc(E.s.port)}" disabled>` : ''}</label>`;
+    })()}
+    ${['switch', 'gateway', 'patch'].includes(d.kind) ? `<label>Ports<input id="e-ports" type="number" min="1" max="52" value="${d.ports || 8}"></label>` : ''}
+    ${d.kind === 'server' ? `<label>Drive bays<input id="e-bays" type="number" min="1" max="36" value="${d.bays || 4}"></label>` : ''}
+  </div>
+  ${CANOFF(d) ? `<label class="pchk"><input type="checkbox" id="e-poff"${d.poweredOff ? ' checked' : ''}><span><b>Powered off</b><small>Unplugged or not in use: no power, no traffic${d.src ? ', live data paused' : ''}.</small></span></label>` : ''}
+  ${isShelf ? shelfEditor(d) : ''}
+  <div class="photo"><span class="pv${d.off ? ' sq' : ''}${d.off && d.photoShape === 'circle' ? ' round' : ''}" style="${safeImg(d.photo) ? `background-image:url('${safeImg(d.photo)}')` : ''}"></span>
+    <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">${d.photo ? 'Change photo' : 'Add front photo'}<input id="e-photo" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+    ${d.photo && d.off ? `<div class="seg" role="group" aria-label="Crop shape"><button id="e-sq"${d.photoShape !== 'circle' ? ' class="on"' : ''}>Square</button><button id="e-ci"${d.photoShape === 'circle' ? ' class="on"' : ''}>Circle</button></div><button class="btn" id="e-nophoto">Remove</button>` : ''}${d.photo && !d.off ? `<button class="btn" id="e-leds">Mark lights${d.leds?.length ? ' (' + d.leds.length + ')' : ''}</button><button class="btn" id="e-nophoto">Remove</button>` : ''}</div>
+  <p class="hint">${d.off ? 'A top-down photo works best. You’ll drag its corners to square it up.' : `Any photo works: you’ll drag its four corners onto the faceplate, and it’s flattened to exactly ${d.h}U.`}</p>
+  <div class="err" id="e-err"></div>
+  <div class="row">${d.off ? '' : '<button class="btn" id="e-up" aria-label="Move up">↑ Up</button><button class="btn" id="e-dn" aria-label="Move down">↓ Down</button>'}<button class="btn" id="e-dup">Duplicate</button><span class="sp"></span><button class="btn warn" id="e-del">Remove</button></div>
+  <div class="row" id="e-confirm" hidden><span>Remove ${esc(d.name)} from the rack?</span><button class="btn warn" id="e-yes">Remove</button><button class="btn" id="e-no">Keep</button></div>`;
+  const set = (k, v) => { snapshot(); d[k] = v; saveDev(d); render(); };
+  const link = id => { snapshot(); linkTo(d, id); saveDev(d); render(); drawSel(); };
+  if (isShelf) {
+    const setItem = (i, k, v) => { snapshot(); const it = d.items[i]; if (k === 'src') linkTo(it, v); else it[k] = v;
+      if (k === 'link') { it.manual = v ? true : undefined; if (!v) it.port = undefined; } if (k === 'port') it.manual = it.link ? true : undefined;
+      saveDev(d); render(); drawSel(); };
+    c.querySelectorAll('.item [data-k]').forEach(el => el.onchange = e => {
+      const i = +el.closest('.item').dataset.i, k = el.dataset.k, v = e.target.value.trim();
+      setItem(i, k, k === 'watts' || k === 'mbps' ? num(v) || undefined : k === 'name' ? v || 'Item' : v || undefined);
+    });
+    c.querySelectorAll('[data-poff]').forEach(el => el.onchange = () => setItem(+el.dataset.poff, 'poweredOff', el.checked || undefined));
+    c.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { snapshot(); d.items.splice(+b.dataset.rm, 1); saveDev(d); render(); drawSel(); });
+    $('e-additem').onclick = () => { d.items = d.items || []; if (d.items.length >= 3) return; snapshot(); d.items.push({ id: uid(), name: 'Item ' + (d.items.length + 1) }); saveDev(d); render(); drawSel(); c.querySelector(`.item[data-i="${d.items.length - 1}"] input`)?.focus(); };
+  }
+  if ($('e-src')) $('e-src').onchange = e => link(e.target.value);
+  if ($('e-sugg')) $('e-sugg').onclick = () => link(sg.id);
+  $('e-name').onchange = e => set('name', e.target.value.trim() || 'Device');
+  $('e-model').onchange = e => set('model', e.target.value.trim());
+  if ($('e-u')) $('e-u').onchange = e => { const u = Math.round(Number(e.target.value)); if (fits(u, d.h, d.id)) set('u', u); else { $('e-err').textContent = `U${u}${d.h > 1 ? '–' + (u + d.h - 1) : ''} isn’t free.`; e.target.value = d.u; } };
+  if ($('e-h')) $('e-h').onchange = e => { const h = Number(e.target.value); if (fits(d.u, h, d.id)) set('h', h); else { $('e-err').textContent = `There isn’t room for ${h}U here.`; e.target.value = d.h; } };
+  $('e-kind').onchange = e => set('kind', e.target.value);
+  if ($('e-poff')) $('e-poff').onchange = e => set('poweredOff', e.target.checked || undefined);
+  if ($('e-face')) $('e-face').onchange = e => set('face', e.target.value);
+  if ($('e-pwr')) $('e-pwr').onchange = e => { set('pwr', e.target.value || undefined); drawSel(); };
+  if ($('e-w')) $('e-w').onchange = e => set('watts', num(e.target.value) || undefined);
+  if ($('e-m')) $('e-m').onchange = e => set('mbps', num(e.target.value) || undefined);
+  // picking where it plugs in by hand wins over what UniFi found; "Nothing" (or "Found by UniFi") goes back to automatic
+  if ($('e-link')) $('e-link').onchange = e => { snapshot(); const v = e.target.value || undefined; d.link = v; d.manual = v ? true : undefined; if (!v || !portsOf(v)?.some(p => String(p.idx) === String(d.port))) d.port = undefined; saveDev(d); render(); drawSel(); };
+  if ($('e-port')) $('e-port').onchange = e => { snapshot(); d.port = e.target.value.trim() || undefined; d.manual = d.link ? true : undefined; saveDev(d); render(); drawSel(); };
+  if ($('e-ports')) $('e-ports').onchange = e => set('ports', Math.min(52, Math.max(1, Math.round(num(e.target.value)) || 1)));
+  if ($('e-bays')) $('e-bays').onchange = e => set('bays', Math.min(36, Math.max(1, Math.round(num(e.target.value)) || 1)));
+  $('e-photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) cropPhoto(d, f); };
+  if ($('e-leds')) $('e-leds').onclick = () => markLights(d);
+  if ($('e-speed')) $('e-speed').onchange = e => set('speed', num(e.target.value) || undefined);
+  if ($('e-rated')) $('e-rated').onchange = e => set('rated', num(e.target.value) || undefined);
+  $('e-dup').onclick = () => duplicate(d);
+  if ($('e-sq')) $('e-sq').onclick = () => set('photoShape', undefined);
+  if ($('e-ci')) $('e-ci').onclick = () => set('photoShape', 'circle');
+  if ($('e-nophoto')) $('e-nophoto').onclick = () => set('photo', undefined);
+  if ($('e-up')) { $('e-up').onclick = () => moveBy(d.id, 1); $('e-dn').onclick = () => moveBy(d.id, -1); }
+  $('e-del').onclick = () => { $('e-confirm').hidden = false; $('e-yes').focus(); };
+  $('e-no').onclick = () => { $('e-confirm').hidden = true; };
+  $('e-yes').onclick = () => { snapshot(); devs = devs.filter(x => x.id !== d.id); devs.forEach(x => { if (x.link === d.id) { delete x.link; saveDev(x); } }); dropDev(d.id); sel = null; render(); };
+}
+function shelfEditor(d) {
+  const its = d.items || [], up = devs.filter(x => ['switch', 'gateway'].includes(x.kind));
+  return `<div class="items"><h3>On This Shelf <small>${its.length} of 3 · ${its.length < 2 ? 'centered' : 'side by side'}</small></h3>${its.map((it, i) => {
+    const e = eff(it), via = e.s?.via && devs.some(x => x.src === e.s.via);
+    return `<div class="item" data-i="${i}"><div class="f">
+      <label>Name<input data-k="name" value="${esc(it.name)}"></label>
+      <label>Live data<select data-k="src"><option value="">Not linked</option>${SIM.filter(s => s.kinds.includes('server')).map(s => { const o = holder(s.id); const mine = it.src === s.id; return `<option value="${s.id}"${mine ? ' selected' : ''}${o && !mine ? ' disabled' : ''}>${esc(s.group)}: ${esc(s.short)}${o && !mine ? ' (linked to ' + esc(o.name) + ')' : ''}</option>`; }).join('')}</select></label>
+      <label>Power (W)${e.wLive ? ' · live' : ''}<input data-k="watts" type="number" min="0" value="${e.wLive ? '' : num(it.watts) || ''}" placeholder="${e.wLive ? 'from the UPS outlet' : 'none'}"${e.wLive ? ' disabled' : ''}></label>
+      ${outlets().length || it.pwr ? `<label>Power from<select data-k="pwr">${pwrOpts(it.pwr)}</select></label>` : ''}
+      <label>Traffic (Mb/s)${e.mLive ? ' · live' : ''}<input data-k="mbps" type="number" min="0" value="${e.mLive ? '' : num(it.mbps) || ''}" placeholder="${e.mLive ? 'from UniFi' : 'none'}"${e.mLive ? ' disabled' : ''}></label>
+      ${(() => { const auto = via && devs.find(x => x.src === e.s.via), man = it.manual && it.link;
+        return `<label>Plugs into<select data-k="link"><option value="">${auto ? `Found by UniFi: ${esc(auto.name)} · port ${esc(e.s.port)}` : 'Nothing'}</option>${up.map(o => `<option value="${esc(o.id)}"${o.id === (auto && !man ? '' : it.link) ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select></label>
+      <label>Port${auto && !man ? `<input value="${esc(e.s.port)}" disabled>` : portField(it.link, it.port, 'data-k="port"')}</label>`; })()}
+    </div>${it.src && !it.poweredOff ? `<div class="reads" data-read="${i}">${readings(it)}</div>` : ''}<div class="row"><label class="pchk sm"><input type="checkbox" data-poff="${i}"${it.poweredOff ? ' checked' : ''}><span><b>Powered off</b></span></label><span class="sp"></span><button class="btn warn" data-rm="${i}">Take off shelf</button></div></div>`;
+  }).join('')}<button class="btn" id="e-additem"${its.length >= 3 ? ' disabled' : ''}>${its.length >= 3 ? 'Shelf is full (3 max)' : '+ Add an item'}</button></div>`;
+}
+/* ---------- photo tools: straighten on upload, mark lights ---------- */
+let mdl = null;
+function openModal(o) {
+  mdl = o; $('modal').hidden = false;
+  $('m-title').textContent = o.title; $('m-hint').textContent = o.hint; $('m-ok').textContent = o.ok;
+  $('m-alt').hidden = !o.alt; $('m-alt').textContent = o.alt || '';
+  $('m-opts').innerHTML = o.opts || ''; o.bind?.();
+  o.draw(); $('m-ok').focus();
+}
+function closeModal() { $('modal').hidden = true; mdl = null; const cv = $('m-cv'); cv.onpointerdown = cv.onpointermove = cv.onpointerup = null; }
+const cvPos = (cv, e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+function cropPhoto(d, f) {
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onerror = () => { $('e-err').textContent = 'That file isn’t an image the browser can open.'; URL.revokeObjectURL(url); };
+  img.onload = () => {
+    const cv = $('m-cv'), k = Math.min((Math.min(880, window.innerWidth - 70)) / img.width, Math.max(240, window.innerHeight - 280) / img.height, 2);
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    const q = [[.03, .03], [.97, .03], [.97, .97], [.03, .97]].map(([x, y]) => [x * img.width, y * img.height]);
+    let drag = -1, shape = d.photoShape === 'circle' ? 'circle' : 'square';
+    const draw = () => {
+      const c = cv.getContext('2d'), P = q.map(([x, y]) => [x * k, y * k]);
+      c.clearRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height);
+      c.beginPath(); c.rect(0, 0, cv.width, cv.height); c.moveTo(...P[0]); P.slice(1).forEach(p => c.lineTo(...p)); c.closePath();
+      c.fillStyle = 'rgba(0,0,0,.5)'; c.fill('evenodd');
+      c.beginPath(); c.moveTo(...P[0]); P.slice(1).forEach(p => c.lineTo(...p)); c.closePath(); c.strokeStyle = '#60a5fa'; c.lineWidth = 2; c.stroke();
+      if (d.off && shape === 'circle') {             // the circle inside the four corners, bent the same way they are
+        const m = homography([[0, 0], [1, 0], [1, 1], [0, 1]], P);
+        c.beginPath();
+        for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI, u = .5 + .5 * Math.cos(a), v = .5 + .5 * Math.sin(a), w = m[6] * u + m[7] * v + 1;
+          c[i ? 'lineTo' : 'moveTo']((m[0] * u + m[1] * v + m[2]) / w, (m[3] * u + m[4] * v + m[5]) / w); }
+        c.setLineDash([7, 5]); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.setLineDash([]);
+      }
+      P.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 10, 0, 7); c.fillStyle = 'rgba(96,165,250,.35)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke(); });
+    };
+    cv.onpointerdown = e => { const [x, y] = cvPos(cv, e); let best = 30; drag = -1; q.forEach(([a, b], i) => { const dd = Math.hypot(a * k - x, b * k - y); if (dd < best) { best = dd; drag = i; } }); if (drag >= 0) cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => { if (drag < 0) return; const [x, y] = cvPos(cv, e); q[drag] = [Math.min(img.width, Math.max(0, x / k)), Math.min(img.height, Math.max(0, y / k))]; draw(); };
+    cv.onpointerup = () => { drag = -1; };
+    openModal({ title: 'Straighten the Photo', ok: 'Straighten and use', alt: 'Use the whole photo', draw,
+      opts: d.off ? `<div class="seg" role="group" aria-label="Crop shape"><button data-shape="square">Square</button><button data-shape="circle">Circle</button></div>` : '',
+      bind: () => { const sync = () => document.querySelectorAll('[data-shape]').forEach(b => b.classList.toggle('on', b.dataset.shape === shape));
+        document.querySelectorAll('[data-shape]').forEach(b => b.onclick = () => { shape = b.dataset.shape; sync(); draw(); }); sync(); },
+      hint: d.off ? `Drag the four corners around ${d.name} in the photo. It’s squared up for its card. Pick Circle for a round device like an access point.` : `Drag the four corners onto the corners of ${d.name}’s faceplate (rack ears included if you like). It’s flattened into a clean ${d.h}U front.`,
+      run: async whole => { if (d.off) d.photoShape = shape === 'circle' ? 'circle' : undefined; const out = whole ? toCanvas(img) : warp(img, q, d.h, d.off); URL.revokeObjectURL(url); await savePhoto(d, out); } });
+  };
+  img.src = url;
+}
+function toCanvas(img) { const k = Math.min(1, 1600 / img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; }
+// the 3x3 map that takes the four corners of `a` to those of `b` (solved as 8 linear equations)
+function homography(a, b) {
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = a[i], [X, Y] = b[i];
+    A.push([x, y, 1, 0, 0, 0, -x * X, -y * X]); B.push(X);
+    A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y]); B.push(Y);
+  }
+  for (let c = 0; c < 8; c++) {
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [B[c], B[p]] = [B[p], B[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; B[r] -= f * B[c]; }
+  }
+  return B.map((v, i) => v / A[i][i]);
+}
+function warp(img, q, h, square) {
+  const W = square ? 600 : 1400, H = square ? 600 : Math.round(W * h * U / 478), sc = Math.min(1, 2400 / Math.max(img.width, img.height));
+  const sv = document.createElement('canvas'); sv.width = Math.round(img.width * sc); sv.height = Math.round(img.height * sc);
+  const sx = sv.getContext('2d'); sx.drawImage(img, 0, 0, sv.width, sv.height);
+  const sd = sx.getImageData(0, 0, sv.width, sv.height).data, sw = sv.width, sh = sv.height;
+  const m = homography([[0, 0], [W, 0], [W, H], [0, H]], q.map(([x, y]) => [x * sc, y * sc]));
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const ox = out.getContext('2d'), od = ox.createImageData(W, H), o = od.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dn = m[6] * x + m[7] * y + 1, u = Math.min(sw - 1.001, Math.max(0, (m[0] * x + m[1] * y + m[2]) / dn)), v = Math.min(sh - 1.001, Math.max(0, (m[3] * x + m[4] * y + m[5]) / dn));
+    const x0 = u | 0, y0 = v | 0, fx = u - x0, fy = v - y0, i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4, t = (y * W + x) * 4;
+    for (let c = 0; c < 3; c++) o[t + c] = (sd[i00 + c] * (1 - fx) + sd[i10 + c] * fx) * (1 - fy) + (sd[i01 + c] * (1 - fx) + sd[i11 + c] * fx) * fy;
+    o[t + 3] = 255;
+  }
+  ox.putImageData(od, 0, 0); return out;
+}
+async function savePhoto(d, cv) {
+  const msg = t => { const el = $('e-err'); if (el) el.textContent = t; };
+  msg('Saving the photo…');
+  try {
+    const k = Math.min(1, 1600 / cv.width), c = document.createElement('canvas'); c.width = Math.round(cv.width * k); c.height = Math.round(cv.height * k); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+    let blob = null;
+    for (const q of [.9, .8, .7, .6, .5]) {
+      blob = await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('the picture couldn’t be made')), 'image/jpeg', q));
+      if (blob.size < 900000) break;
+    }
+    const { url } = await api('/api/rack/photo', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+    snapshot(); d.photo = url; delete d.leds; saveDev(d); render(); drawSel();
+  } catch (e) { msg('Couldn’t add the photo: ' + (e?.message || 'unknown error')); }
+}
+function markLights(d) {
+  const img = new Image();
+  img.onload = () => {
+    const cv = $('m-cv'), W = Math.min(880, window.innerWidth - 70);
+    cv.width = W; cv.height = Math.round(W * d.h * U / 478);
+    const leds = (d.leds || []).map(p => [...p]);
+    const draw = () => {
+      const c = cv.getContext('2d'); c.drawImage(img, 0, 0, cv.width, cv.height);
+      leds.forEach(([x, y]) => { c.beginPath(); c.arc(x / 100 * cv.width, y / 100 * cv.height, 6, 0, 7); c.fillStyle = '#3fb68b'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); });
+      $('m-alt').hidden = !leds.length;
+    };
+    cv.onpointerdown = e => {
+      const [px, py] = cvPos(cv, e), x = px / cv.width * 100, y = py / cv.height * 100;
+      const i = leds.findIndex(([a, b]) => Math.hypot((a - x) / 100 * cv.width, (b - y) / 100 * cv.height) < 10);
+      if (i >= 0) leds.splice(i, 1); else if (leds.length < 64) leds.push([+x.toFixed(1), +y.toFixed(1)]);
+      draw();
+    };
+    openModal({ title: 'Mark the Lights', ok: 'Save lights', alt: 'Clear all', draw,
+      hint: 'Click each port light or status LED on the photo; click a dot again to remove it. They blink with the device’s traffic and go dark when it’s down.',
+      run: async clear => { if (clear) { leds.length = 0; draw(); return false; } snapshot(); d.leds = leds; saveDev(d); render(); drawSel(); } });
+  };
+  img.src = safeImg(d.photo);
+}
+function drawLib() {
+  const q = $('q').value.trim().toLowerCase();
+  const list = TPL.filter(t => !q || (t.name + ' ' + t.model + ' ' + KINDS[t.kind]).toLowerCase().includes(q));
+  $('lib').innerHTML = list.length ? list.map(t => `<div class="li" draggable="true" data-drag="${t.t}"><span class="sw${t.off ? ' rnd' : ''}" style="height:${t.off ? 26 : t.h * 9}px;background:${t.off ? 'radial-gradient(circle,#f4f6f8 55%,#cfd5dc 58%)' : t.face === 'light' ? 'linear-gradient(180deg,#e3e6ea,#c3c8cf)' : t.kind === 'blank' ? '#1a1d22' : 'linear-gradient(180deg,#2a3039,#1b2027)'}"></span><span class="t"><b>${esc(t.model)}</b><span>${t.off ? 'Off the rack' : t.h + 'U'} · ${KINDS[t.kind]}</span></span><button class="btn" data-add="${t.t}" aria-label="Add ${esc(t.model)}"${t.off || fits(freeSpot(t.h) ?? -9, t.h) ? '' : ' disabled'}>Add</button></div>`).join('')
+    : `<p class="hint">Nothing matches. Add a generic 1U, 2U or 4U server and rename it.</p>`;
+}
+
+function render() {
+  document.body.classList.toggle('viewing', ui === 'view');
+  $('m-view').classList.toggle('on', ui === 'view'); $('m-edit').classList.toggle('on', ui === 'edit');
+  if (isPhone()) rack.view = phMode === 2 ? 'ang' : 'flat';   // local only; never saved
+  $('stage').classList.toggle('angled', rack.view === 'ang');
+  document.querySelectorAll('#swh i').forEach((el, i) => el.classList.toggle('on', i === phMode));
+  $('swh').querySelector('span').textContent = PH_HINT[phMode];
+  morph($('comp'), drawRack()); morphFl(flows()); fit();
+  $('est-note').hidden = !$('fl').textContent.includes('est.');
+  $('rk-title').textContent = rack.name || 'Rack';
+  subtitle();
+  drawLive();
+  $('free').innerHTML = addAt != null ? `Adding at U${addAt} · <button class="lnk" id="at-x">cancel</button>` : esc((rack.size - usedU()) + 'U free');
+  if ($('at-x')) $('at-x').onclick = () => { addAt = null; render(); };
+  capWarn(); histBtns();
+  $('v-flat').classList.toggle('on', rack.view !== 'ang'); $('v-ang').classList.toggle('on', rack.view === 'ang');
+  $('t-pw').classList.toggle('on', rack.power); $('t-pw').setAttribute('aria-pressed', rack.power);
+  $('t-nw').classList.toggle('on', rack.net); $('t-nw').setAttribute('aria-pressed', rack.net);
+  if (document.activeElement !== $('r-name')) $('r-name').value = rack.name;
+  $('r-size').innerHTML = [6, 8, 9, 12, 15, 16, 18, 20, 22, 24, 25, 27, 32, 36, 42, 45, 48].filter(n => n >= Math.max(...racked().map(top), 1)).map(n => `<option value="${n}"${n === rack.size ? ' selected' : ''}>${n}U</option>`).join('');
+  if (!document.activeElement?.closest?.('#c-sel')) drawSel();
+  drawLib();
+  showInfo();
+}
+
+/* ---------- events ---------- */
+$('comp').addEventListener('click', e => {
+  const s = e.target.closest('.slot');
+  if (s) { sel = null; addAt = addAt === +s.dataset.u ? null : +s.dataset.u; render(); if (addAt != null && App_isNarrow()) $('q').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const b = e.target.closest('.dev');
+  if (b && e.detail === 0) { sel = b.dataset.id; render(); document.querySelector(`.dev[data-id="${CSS.escape(sel)}"]`)?.focus(); }
+});
+$('comp').addEventListener('keydown', e => {
+  const b = e.target.closest('.dev'); if (!b) return;
+  if (ui === 'edit' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); sel = b.dataset.id; moveBy(sel, e.key === 'ArrowUp' ? 1 : -1); document.querySelector(`.dev[data-id="${CSS.escape(sel)}"]`)?.focus(); }
+});
+$('comp').addEventListener('pointerdown', e => {
+  const rz = e.target.closest('[data-rz]');
+  if (rz && e.button === 0) { const b = rz.closest('.dev'), d = devs.find(x => x.id === b.dataset.id); resizing = { d, el: b, y: e.clientY, h: d.h }; rz.setPointerCapture(e.pointerId); e.stopPropagation(); return; }
+  const b = e.target.closest('.dev'); if (!b || e.button !== 0) return;
+  dragging = { id: b.dataset.id, el: b, y: e.clientY, moved: false };
+  b.setPointerCapture(e.pointerId);
+});
+$('comp').addEventListener('pointermove', e => {
+  if (resizing) { const h = Math.min(12, Math.max(1, resizing.d.h + Math.round((e.clientY - resizing.y) / scale / U))); resizing.h = h; resizing.el.style.height = h * U + 'px'; return; }
+  if (!dragging) return;
+  const dy = e.clientY - dragging.y;
+  if (!dragging.moved && Math.abs(dy) < 5) return;
+  if (rack.view === 'ang' || ui === 'view') return;
+  dragging.moved = true; dragging.el.classList.add('drag');
+  dragging.el.style.transform = `translateY(${dy / scale}px)`;
+});
+$('comp').addEventListener('pointerup', e => {
+  if (resizing) {        // the top stays put; the bottom edge moves
+    const { d, h } = resizing; resizing = null;
+    const nu = top(d) - h + 1;
+    if (h !== d.h && fits(nu, h, d.id)) { snapshot(); d.h = h; d.u = nu; saveDev(d); render(); drawSel(); }
+    else { render(); if (h !== d.h) nope(d.id); }
+    return;
+  }
+  if (!dragging) return;
+  const g = dragging; dragging = null;
+  const d = devs.find(x => x.id === g.id);
+  if (!g.moved) { sel = g.id; render(); document.querySelector(`.dev[data-id="${CSS.escape(sel)}"]`)?.focus(); return; }
+  const du = Math.round(-(e.clientY - g.y) / scale / U), nu = d.u + du;
+  g.el.style.transform = ''; g.el.classList.remove('drag');
+  if (du && fits(nu, d.h, d.id)) { snapshot(); d.u = nu; sel = d.id; saveDev(d); render(); }
+  else if (du) nope(d.id);
+});
+$('comp').addEventListener('pointercancel', () => { if (dragging) { dragging.el.style.transform = ''; dragging.el.classList.remove('drag'); dragging = null; } });
+// a click on empty space (not a device, an empty U, a card or a control) clears the selection
+$('stage').addEventListener('click', e => {
+  if (e.target.closest('.dev, .slot, .apn, .info, button, input, select, a')) return;
+  if (sel == null && addAt == null) return;
+  sel = null; addAt = null; render();
+});
+$('fl').addEventListener('click', e => { const a = e.target.closest('.apn[data-id]'); if (a) { sel = a.dataset.id; render(); } });
+$('live-list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pick) { sel = b.dataset.pick; render(); }
+  else if (b.dataset.link) {
+    const [ref, s] = b.dataset.link.split('|'), [id, i] = ref.split(':'), d = devs.find(x => x.id === id);
+    if (d) { snapshot(); linkTo(i != null ? d.items[+i] : d, s); sel = d.id; saveDev(d); render(); }
+  }
+  else if (b.dataset.addsrc) addFor(b.dataset.addsrc);
+});
+$('link-all').onclick = linkAll;
+setInterval(tick, 2000);
+$('lib').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) addTpl(b.dataset.add); });
+$('q').addEventListener('input', drawLib);
+$('v-flat').onclick = () => { rack.view = 'flat'; saveRack(); render(); };
+$('v-ang').onclick = () => { rack.view = 'ang'; saveRack(); render(); };
+$('t-pw').onclick = () => { rack.power = !rack.power; saveRack(); render(); };
+$('t-nw').onclick = () => { rack.net = !rack.net; saveRack(); render(); };
+$('undo').onclick = undo; $('redo').onclick = redo;
+const App_isNarrow = () => window.matchMedia('(max-width: 900px)').matches;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('modal').hidden) { closeModal(); return; }
+  if (ui !== 'edit' || !(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
+});
+// drag gear from the list into the rack (straight-on view)
+$('lib').addEventListener('dragstart', e => { const li = e.target.closest('[data-drag]'); if (li) { e.dataTransfer.setData('text/plain', 'rack:' + li.dataset.drag); e.dataTransfer.effectAllowed = 'copy'; } });
+$('stage').addEventListener('dragover', e => { if (ui === 'edit' && rack.view !== 'ang' && e.dataTransfer.types.includes('text/plain')) { e.preventDefault(); $('stage').classList.add('dropok'); } });
+$('stage').addEventListener('dragleave', () => $('stage').classList.remove('dropok'));
+$('stage').addEventListener('drop', e => {
+  $('stage').classList.remove('dropok');
+  const v = e.dataTransfer.getData('text/plain'); if (!v.startsWith('rack:')) return;
+  e.preventDefault();
+  const r = $('comp').getBoundingClientRect(), y = (e.clientY - r.top) / scale;
+  const uTop = rack.size - Math.floor((y - TOP - CAP) / U);
+  addAt = Math.min(rack.size, Math.max(1, uTop)); addTpl(v.slice(5));
+});
+$('m-ok').onclick = async () => { if (!mdl) return; const r = await mdl.run(false); if (r !== false) closeModal(); };
+$('m-alt').onclick = async () => { if (!mdl) return; const r = await mdl.run(true); if (r !== false) closeModal(); };
+$('m-cancel').onclick = closeModal;
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+// the menu opens under its button, kept inside the window wherever the header has wrapped it to
+// sideways swipe on a phone switches the look, just for this phone (nothing is saved)
+// smooth change between phone views: numbers fade out, the rack glides and tilts to its new place, numbers fade back in
+let phBusy = 0;
+function phGo(m) {
+  const st = $('stage'), fl = $('fl'), t = ++phBusy;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { phMode = m; render(); return; }
+  st.classList.add('anim'); fl.classList.add('lblhide');
+  setTimeout(() => {
+    if (t !== phBusy) return;
+    phMode = m; render();
+    setTimeout(() => { if (t !== phBusy) return; fl.classList.remove('lblhide'); setTimeout(() => { if (t === phBusy) st.classList.remove('anim'); }, 300); }, 480);
+  }, 160);
+}
+{
+  let x0 = null, y0 = 0;
+  $('stage').addEventListener('touchstart', e => { if (!isPhone() || e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $('stage').addEventListener('touchend', e => {
+    if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const m = Math.max(0, Math.min(2, phMode + (dx < 0 ? 1 : -1))); if (m !== phMode) phGo(m);
+  }, { passive: true });
+}
+$('m-view').onclick = () => setMode('view'); $('m-edit').onclick = () => setMode('edit');
+$('z-fit').onclick = () => setZoom('width'); $('z-all').onclick = () => setZoom('all');
+$('z-in').onclick = () => setZoom(+(((typeof zoom === 'number' ? zoom : 1)) * 1.2).toFixed(2));
+$('z-out').onclick = () => setZoom(+(((typeof zoom === 'number' ? zoom : 1)) / 1.2).toFixed(2));
+$('r-name').onchange = e => { rack.name = e.target.value.trim() || 'Rack'; saveRack(); render(); };
+$('r-size').onchange = e => { rack.size = Number(e.target.value); saveRack(); render(); };
+$('io').addEventListener('focus', () => { $('io').value = JSON.stringify({ rack, devices: devs.map(clean) }, null, 1); });
+document.querySelector('details').addEventListener('toggle', () => { $('io').value = JSON.stringify({ rack, devices: devs.map(clean) }, null, 1); });
+$('io-copy').onclick = async () => { try { await navigator.clipboard.writeText($('io').value); $('io-msg').textContent = 'Copied.'; } catch { $('io').select(); $('io-msg').textContent = 'Select all and copy.'; } };
+$('io-load').onclick = () => {
+  let j; try { j = JSON.parse($('io').value); } catch { $('io-msg').textContent = 'That isn’t a layout.'; return; }
+  const list = Array.isArray(j.devices) ? j.devices.filter(d => d && Number.isInteger(d.u) && Number.isInteger(d.h)) : null;
+  if (!list) { $('io-msg').textContent = 'That isn’t a layout.'; return; }
+  snapshot();
+  devs.forEach(d => dropDev(d.id));
+  devs = list.map(d => norm({ ...d, id: typeof d.id === 'string' && /^[\w-]{1,40}$/.test(d.id) ? d.id : uid(), name: String(d.name || 'Device').slice(0, 60), model: String(d.model || '').slice(0, 80) }));
+  if (j.rack && Number.isInteger(j.rack.size)) { rack = { ...rack, name: String(j.rack.name || rack.name).slice(0, 60), size: j.rack.size }; saveRack(); }
+  devs.forEach(saveDev); sel = null; $('io-msg').textContent = 'Loaded. Undo puts the old one back.'; render();
+};
+new ResizeObserver(fit).observe($('stage'));
+// auto-hide the controls: they stay while the pointer is on them, a menu is open, or they have keyboard focus
+{
+  const stg = $('stage'), hud = $('hud'); let t;
+  const busy = () => hud.matches(':hover') || !!hud.querySelector(':focus-visible');
+  const sleep = () => { clearTimeout(t); if (busy()) t = setTimeout(sleep, 1200); else stg.classList.add('idle'); };
+  const wake = () => { stg.classList.remove('idle'); clearTimeout(t); t = setTimeout(sleep, 2500); };
+  stg.addEventListener('pointermove', wake); stg.addEventListener('pointerdown', wake); stg.addEventListener('wheel', wake, { passive: true });
+  stg.addEventListener('pointerleave', () => { clearTimeout(t); t = setTimeout(sleep, 700); });
+  hud.addEventListener('focusin', wake);
+  wake();
+}
+
+/* ---------- talking to the app around it (the Rack tab, js/rack.js) ---------- */
+function toParent(msg) { try { if (window.parent !== window) window.parent.postMessage(msg, location.origin); } catch {} }
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
+  const m = e.data;
+  if (m.type === 'hlm-rack-active') { active = !!m.on; if (active) refresh(); }
+  if (m.type === 'hlm-rack-select') {             // "Show in rack" from the Servers tab
+    const d = devs.find(x => x.src === m.src) || devs.find(x => (x.items || []).some(it => it.src === m.src));
+    if (d) { sel = d.id; render(); document.querySelector(`.dev[data-id="${CSS.escape(d.id)}"], .apn[data-id="${CSS.escape(d.id)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+});
+document.addEventListener('click', e => {
+  const b = e.target instanceof Element && e.target.closest('[data-open]');
+  if (b) { e.preventDefault(); toParent({ type: 'hlm-open', hash: b.dataset.open }); }
+});
+
+/* ---------- start ---------- */
+render();
+(async () => {
+  try {
+    const [r, l] = await Promise.all([api('/api/rack'), api('/api/rack/live').catch(() => null)]);
+    if (l) takeLive(l);
+    rev = r.rev || 0;
+    if (r.rack) rack = normRack({ ...rack, ...r.rack });
+    devs = (r.devs || []).map(norm);
+    mode = 'ready';
+    if (!devs.length && !isPhone()) ui = 'edit';      // an empty rack opens ready to fill
+  } catch (e) { mode = 'ready'; fail(e); }
+  render();
+  toParent({ type: 'hlm-rack-ready' });
+})();
+setInterval(refresh, 5000);
+// someone else changed the rack (another browser): take theirs, unless this one has changes waiting
+setInterval(async () => {
+  if (!active || document.hidden || dirty || saving || dragging) return;
+  try {
+    const r = await api('/api/rack');
+    if ((r.rev || 0) !== rev && !dirty && !saving && !dragging) { rev = r.rev || 0; if (r.rack) rack = normRack({ ...rack, ...r.rack }); devs = (r.devs || []).map(norm); if (sel && !devs.some(d => d.id === sel)) sel = null; render(); }
+  } catch {}
+}, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
+</script>
+</body>
+</html>

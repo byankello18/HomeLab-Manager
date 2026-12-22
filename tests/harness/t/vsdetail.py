@@ -1,0 +1,23 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome"); errs=[]
+    pg = b.new_page(viewport={"width": 412, "height": 900}, device_scale_factor=2, is_mobile=True, has_touch=True); pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto("http://127.0.0.1:8099/"); pg.wait_for_timeout(500)
+    pg.fill("#l-user", "admin"); pg.fill("#l-pass", "correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(1000)
+    pg.goto("http://127.0.0.1:8099/#servers"); pg.wait_for_timeout(2500)
+    pg.click(".m-vs:not(.tn-row)"); pg.wait_for_timeout(800)
+    print("title:", pg.locator("#mob-title").inner_text(), "| infra:", pg.locator(".m-vs-page .infra").count(), "| list rows:", pg.locator(".m-list").count())
+    pg.screenshot(path="/tmp/t/vsd-page.png", full_page=True)
+    pg.go_back(); pg.wait_for_timeout(800)
+    print("back:", pg.locator("#mob-title").inner_text(), pg.locator(".m-vs").count())
+    pg.click(".m-vs:not(.tn-row)"); pg.wait_for_timeout(800)
+    pg.locator("[data-vs-host]").first.click(); pg.wait_for_timeout(900)
+    print("after host tap:", pg.locator("#mob-title").inner_text(), "| rows:", pg.locator(".m-list .m-row").count())
+    pg.screenshot(path="/tmp/t/vsd-filter.png")
+    print("errors:", errs); b.close()
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    pg = b.new_page(viewport={"width": 1400, "height": 900})
+    pg.goto("http://127.0.0.1:8099/"); pg.wait_for_timeout(500)
+    pg.fill("#l-user", "admin"); pg.fill("#l-pass", "correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(1000)
+    pg.goto("http://127.0.0.1:8099/#servers"); pg.wait_for_timeout(2500)
+    print("desktop infra:", pg.locator(".infra").count(), pg.locator("[data-vs-toggle]").count()); pg.screenshot(path="/tmp/t/vsd-desk.png"); b.close()

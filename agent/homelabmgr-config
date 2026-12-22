@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""
+/usr/local/sbin/homelabmgr-config  (root:root 0755) on each VM.
+
+The 'homelabmgr' user may run only these exact commands, via sudo:
+  homelabmgr-config timezone      set the timezone       (name on stdin, e.g. America/New_York)
+  homelabmgr-config ntp           set the NTP server(s)  (hostnames/IPs on stdin, space separated)
+  homelabmgr-config dns           set the DNS servers    (IP addresses on stdin, primary first)
+  homelabmgr-config autoupdate    automatic updates      (on stdin: "off", or "on DAYS HH:MM all|security reboot|noreboot",
+                                                          DAYS "daily" or e.g. "Mon,Thu")
+
+Values come on stdin so the sudo rule has no wildcards (sudo-rs compatible),
+and they're checked here before anything is changed.
+NTP works with systemd-timesyncd (older Ubuntu) and chrony (newer Ubuntu).
+DNS is set with a systemd-networkd drop-in for the main network interface,
+which replaces whatever netplan/DHCP provide (netplan's own files aren't
+touched), and is applied to the running resolver straight away.
+"""
+import glob, ipaddress, os, re, shutil, subprocess, sys, time
+
+AGENT_VERSION = 8   # 5: chrony also turns off Ubuntu's pools in sources.d (Ubuntu 24.10+); 6: homelabmgr names; 7: autoupdate; 8: HomeLab Manager name
+HOST_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,62})(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}))*$")
+TIMESYNCD_DROPIN = "/etc/systemd/timesyncd.conf.d/50-homelabmgr.conf"
+CHRONY_CONF = "/etc/chrony/chrony.conf"
+CHRONY_SOURCES = "/etc/chrony/sources.d/homelabmgr.sources"
+DISABLED = "#homelabmgr-disabled# "
+
+
+def run(cmd, check=True):
+    print("$ " + " ".join(cmd), flush=True)
+    p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    out = (p.stdout + p.stderr).strip()
+    if out:
+        print(out, flush=True)
+    if check and p.returncode != 0:
+        sys.exit(f"!! command failed: {' '.join(cmd)}")
+    return p
+
+
+def active(unit):
+    return subprocess.run(["systemctl", "is-active", "--quiet", unit], stdin=subprocess.DEVNULL).returncode == 0
+
+
+def unit_exists(unit):
+    return subprocess.run(["systemctl", "cat", unit], stdin=subprocess.DEVNULL,
+                          capture_output=True).returncode == 0
+
+
+def set_timezone(value):
+    zones = subprocess.run(["timedatectl", "list-timezones"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL).stdout.split()
+    if value not in zones:
+        sys.exit(f"!! unknown timezone: {value}")
+    run(["timedatectl", "set-timezone", value])
+    print(f"==> Timezone is now {value}")
+
+
+def write(path, text, mode=0o644):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".homelabmgr-tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def set_ntp_chrony(servers, unit):
+    write(CHRONY_SOURCES, "# Managed by homelabmgr (Default settings)\n"
+          + "".join(f"server {s} iburst\n" for s in servers))
+    # Newer Ubuntu keeps its default (NTS) servers in sources.d/ubuntu-ntp-pools.sources.
+    # Tell the package not to recreate it on upgrades (Ubuntu's supported switch)...
+    if shutil.which("debconf-set-selections"):
+        p = subprocess.run(["debconf-set-selections"], input="chrony chrony/configure_ubuntu_pools_in_sourcesd boolean false\n",
+                           text=True, capture_output=True)
+        if p.returncode == 0:
+            print("==> Told the chrony package not to re-add Ubuntu's default time servers on upgrades")
+    # ...and turn off every other .sources file (chrony only reads *.sources), keeping it as a backup
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(CHRONY_SOURCES), "*.sources"))):
+        if os.path.abspath(f) != os.path.abspath(CHRONY_SOURCES):
+            os.replace(f, f + ".homelabmgr-disabled")
+            print(f"==> Turned off {f} (renamed to {os.path.basename(f)}.homelabmgr-disabled)")
+    # server/pool lines in conf.d files would be used too
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(CHRONY_CONF), "conf.d", "*.conf"))):
+        txt = open(f).read()
+        new = re.sub(r"(?m)^(\s*(?:pool|server)\s)", DISABLED + r"\1", txt)
+        if new != txt:
+            write(f + ".homelabmgr-backup", txt)
+            write(f, new)
+            print(f"==> Turned off the server/pool lines in {f} (backup: {os.path.basename(f)}.homelabmgr-backup)")
+    # and the main config file's own default pools (older Ubuntu)
+    if os.path.exists(CHRONY_CONF):
+        lines, changed = open(CHRONY_CONF).read().splitlines(True), False
+        for i, l in enumerate(lines):
+            if re.match(r"^\s*(pool|server)\s", l):
+                lines[i] = DISABLED + l
+                changed = True
+        if changed:
+            write(CHRONY_CONF + ".homelabmgr-backup", open(CHRONY_CONF).read())
+            write(CHRONY_CONF, "".join(lines))
+            print(f"==> Turned off the default pool/server lines in {CHRONY_CONF} (backup: {CHRONY_CONF}.homelabmgr-backup)")
+    run(["systemctl", "restart", unit])
+    out = subprocess.run(["chronyc", "-n", "sources"], capture_output=True, text=True,
+                         stdin=subprocess.DEVNULL).stdout.strip()
+    if out:
+        print("==> chrony's sources now:\n" + out)
+
+
+def set_ntp_timesyncd(servers):
+    write(TIMESYNCD_DROPIN, "# Managed by homelabmgr (Default settings)\n[Time]\nNTP=" + " ".join(servers) + "\n")
+    run(["timedatectl", "set-ntp", "true"], check=False)
+    run(["systemctl", "restart", "systemd-timesyncd"])
+
+
+def set_ntp(servers):
+    if not 1 <= len(servers) <= 5 or not all(HOST_RE.match(s) and len(s) <= 253 for s in servers):
+        sys.exit("!! give 1 to 5 NTP servers (hostnames or IP addresses)")
+    chrony = next((u for u in ("chrony", "chronyd") if active(u)), None)
+    if chrony:
+        print(f"==> Using chrony; setting NTP server(s): {' '.join(servers)}")
+        set_ntp_chrony(servers, chrony)
+    elif active("systemd-timesyncd") or unit_exists("systemd-timesyncd.service"):
+        print(f"==> Using systemd-timesyncd; setting NTP server(s): {' '.join(servers)}")
+        set_ntp_timesyncd(servers)
+    else:
+        sys.exit("!! no time-sync service found (install chrony or systemd-timesyncd)")
+    for _ in range(10):      # give it a moment to sync
+        time.sleep(1)
+        p = subprocess.run(["timedatectl", "show", "-p", "NTPSynchronized", "--value"],
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        if p.stdout.strip() == "yes":
+            print("==> Clock is synchronized")
+            return
+    print("==> Settings applied; the clock hasn't reported a sync yet (it can take a minute)")
+
+
+def default_iface():
+    out = subprocess.run(["ip", "-o", "route", "show", "default"], capture_output=True, text=True,
+                         stdin=subprocess.DEVNULL).stdout
+    m = re.search(r"\bdev (\S+)", out)
+    return m.group(1) if m else None
+
+
+def set_dns(servers):
+    try:
+        servers = [str(ipaddress.ip_address(s)) for s in servers]
+    except ValueError:
+        sys.exit("!! DNS servers must be IP addresses")
+    if not 1 <= len(servers) <= 3:
+        sys.exit("!! give 1 to 3 DNS servers")
+    iface = default_iface()
+    if not iface:
+        sys.exit("!! couldn't find the main network interface (no default route)")
+    netfile = None
+    if active("systemd-networkd"):
+        out = subprocess.run(["networkctl", "status", iface, "--no-pager"], capture_output=True, text=True,
+                             stdin=subprocess.DEVNULL).stdout
+        m = re.search(r"Network File:\s*(\S+)", out)
+        if m and m.group(1) not in ("n/a", "-"):
+            netfile = m.group(1)
+    if netfile:
+        dropin = f"/etc/systemd/network/{os.path.basename(netfile)}.d/50-homelabmgr-dns.conf"
+        write(dropin, "# Managed by homelabmgr (Default settings): use only these DNS servers\n"
+              "[Network]\nDNS=\n" + "".join(f"DNS={s}\n" for s in servers)
+              + "\n[DHCPv4]\nUseDNS=no\n\n[DHCPv6]\nUseDNS=no\n\n[IPv6AcceptRA]\nUseDNS=no\n")
+        print(f"==> {iface}: DNS set to {' '.join(servers)} in {dropin}")
+        if shutil.which("resolvectl"):              # take effect now, without touching the network
+            run(["resolvectl", "dns", iface] + servers)
+            run(["resolvectl", "flush-caches"], check=False)
+        # make networkd pick up the drop-in a moment after this SSH session ends
+        run(["systemd-run", "--quiet", "--on-active=5", "/usr/bin/networkctl", "reload"], check=False)
+    elif active("systemd-resolved"):
+        write("/etc/systemd/resolved.conf.d/50-homelabmgr-dns.conf",
+              "# Managed by homelabmgr (Default settings)\n[Resolve]\nDNS=" + " ".join(servers) + "\n")
+        run(["systemctl", "restart", "systemd-resolved"])
+        print(f"==> Set as the global DNS servers. {iface} isn't managed by systemd-networkd, so DNS "
+              "servers handed out by DHCP may still be used alongside these.")
+    else:
+        sys.exit("!! this VM doesn't use systemd-networkd or systemd-resolved; set DNS by hand")
+    out = subprocess.run(["resolvectl", "dns", iface], capture_output=True, text=True,
+                         stdin=subprocess.DEVNULL).stdout.strip()
+    if out:
+        print("==> Now: " + out)
+
+
+AU_CONF = "/etc/homelabmgr/autoupdate.conf"
+AU_SERVICE = "/etc/systemd/system/homelabmgr-autoupdate.service"
+AU_TIMER = "/etc/systemd/system/homelabmgr-autoupdate.timer"
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def set_autoupdate(value):
+    """Automatic updates on a schedule: a systemd timer running homelabmgr-upgrade auto."""
+    words = value.split()
+    if words == ["off"]:
+        if unit_exists("homelabmgr-autoupdate.timer"):
+            run(["systemctl", "disable", "--now", "homelabmgr-autoupdate.timer"], check=False)
+        for f in (AU_TIMER, AU_SERVICE, AU_CONF):
+            if os.path.exists(f):
+                os.remove(f)
+        run(["systemctl", "daemon-reload"])
+        print("==> Automatic updates are off")
+        return
+    if len(words) != 5 or words[0] != "on":
+        sys.exit("!! expected: on DAYS HH:MM all|security reboot|noreboot")
+    _, days, hhmm, mode, reboot = words
+    if days != "daily" and not all(d in DAYS for d in days.split(",")):
+        sys.exit("!! bad days")
+    if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", hhmm) or mode not in ("all", "security") or reboot not in ("reboot", "noreboot"):
+        sys.exit("!! bad time, mode or reboot")
+    when = ("" if days == "daily" else ",".join(d for d in DAYS if d in days.split(",")) + " ") + f"*-*-* {hhmm}:00"
+    days = days if days == "daily" else ",".join(d for d in DAYS if d in days.split(","))
+    write(AU_CONF, f"# Managed by homelabmgr (the dashboard's Scheduled updates)\nDAYS={days}\nTIME={hhmm}\nMODE={mode}\n"
+                   f"REBOOT={'yes' if reboot == 'reboot' else 'no'}\n")
+    write(AU_SERVICE, "[Unit]\nDescription=HomeLab Manager: scheduled package updates\nAfter=network-online.target\n"
+                      "Wants=network-online.target\n\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/homelabmgr-upgrade auto\n"
+                      "TimeoutStartSec=2h\n")
+    write(AU_TIMER, f"[Unit]\nDescription=HomeLab Manager: scheduled package updates\n\n[Timer]\nOnCalendar={when}\n"
+                    "AccuracySec=1min\nPersistent=false\n\n[Install]\nWantedBy=timers.target\n")
+    run(["systemctl", "daemon-reload"])
+    run(["systemctl", "enable", "--now", "homelabmgr-autoupdate.timer"])
+    run(["systemctl", "restart", "homelabmgr-autoupdate.timer"])
+    print(f"==> Automatic updates: {when} ({'security only' if mode == 'security' else 'all updates'}"
+          f"{', reboots if needed' if reboot == 'reboot' else ''})")
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in ("timezone", "ntp", "dns", "autoupdate"):
+        sys.exit("usage: homelabmgr-config timezone|ntp|dns|autoupdate   (value on stdin)")
+    value = sys.stdin.read(4096)
+    if sys.argv[1] == "timezone":
+        tz = value.strip()
+        if not re.match(r"^[A-Za-z0-9_+\-]+(/[A-Za-z0-9_+\-]+){0,2}$", tz):
+            sys.exit("!! bad timezone name")
+        set_timezone(tz)
+    elif sys.argv[1] == "dns":
+        set_dns(value.split())
+    elif sys.argv[1] == "autoupdate":
+        set_autoupdate(value)
+    else:
+        set_ntp(value.split())
+
+
+if __name__ == "__main__":
+    main()

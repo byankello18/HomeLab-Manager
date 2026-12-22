@@ -1,0 +1,95 @@
+{
+ "zones": [
+  "example.home",
+  "mgmt.home"
+ ],
+ "subnets": [
+  {
+   "cidr": "198.51.100.0/24",
+   "name": "iDRAC",
+   "vlan": 24,
+   "dhcp_ranges": []
+  },
+  {
+   "cidr": "192.168.30.0/24",
+   "name": "Smart home",
+   "dhcp_ranges": []
+  }
+ ],
+ "records": [
+  {
+   "id": "23f797264424",
+   "type": "A",
+   "zone": "example.home",
+   "name": "taken",
+   "ip": "192.0.2.88",
+   "ptr": true
+  },
+  {
+   "id": "fb240dd844ce",
+   "type": "A",
+   "zone": "example.home",
+   "name": "box",
+   "ip": "192.0.2.70",
+   "ptr": true
+  },
+  {
+   "id": "44b01cf142de",
+   "type": "CNAME",
+   "zone": "example.home",
+   "name": "web",
+   "target": "box.example.home"
+  },
+  {
+   "id": "ce716403caa2",
+   "type": "CNAME",
+   "zone": "example.home",
+   "name": "site",
+   "target": "web.example.home"
+  },
+  {
+   "id": "a1a0f48b763d",
+   "type": "CNAME",
+   "zone": "example.home",
+   "name": "deep",
+   "target": "site.example.home"
+  },
+  {
+   "id": "2b99cd91febb",
+   "type": "A",
+   "zone": "example.home",
+   "name": "box2",
+   "ip": "192.0.2.71",
+   "ptr": true
+  },
+  {
+   "id": "e5b795fb1b49",
+   "type": "CNAME",
+   "zone": "example.home",
+   "name": "loopa",
+   "target": "loopb.example.home"
+  },
+  {
+   "id": "16bab6c58022",
+   "type": "CNAME",
+   "zone": "example.home",
+   "name": "loopb",
+   "target": "loopa.example.home"
+  },
+  {
+   "id": "349f550921eb",
+   "type": "CNAME",
+   "zone": "example.home",
+   "name": "loopc",
+   "target": "loopa.example.home"
+  },
+  {
+   "id": "6625d7b970dc",
+   "type": "CNAME",
+   "zone": "example.home",
+   "name": "okalias",
+   "target": "deep.example.home"
+  }
+ ],
+ "hidden": []
+}

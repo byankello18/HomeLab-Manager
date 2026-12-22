@@ -1,0 +1,40 @@
+# The checks a release has to pass (tests/ci.sh): lint, the general regression, the page rules, the security
+# test, every button on the VM pages, the Dashboard with different setups, and Proxmox. The release workflow
+# runs this first and builds nothing if it fails. Run it by hand from the Actions tab too.
+name: Tests
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lint" --no-audit --no-fund eslint@10
+          python3 -m pip install --break-system-packages --quiet playwright cryptography
+          test -x /usr/bin/google-chrome || { echo "The page tests need Google Chrome at /usr/bin/google-chrome"; exit 1; }
+
+      # the test scripts expect the checkout at /home/claude/updash2
+      - name: Put the checkout where the tests expect it
+        run: |
+          sudo mkdir -p /home/claude
+          sudo ln -sfn "$GITHUB_WORKSPACE" /home/claude/updash2
+
+      - name: Checks
+        env:
+          ESLINT: ${{ runner.temp }}/lint/node_modules/.bin/eslint
+        run: bash /home/claude/updash2/tests/ci.sh
+
+      - name: Logs, if something failed
+        if: failure()
+        run: tail -n 80 /tmp/t/api.log /tmp/t/proxy.log 2>/dev/null || true

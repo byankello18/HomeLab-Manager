@@ -1,0 +1,20 @@
+from playwright.sync_api import sync_playwright
+B = "http://127.0.0.1:8099"
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, record_video_dir="/tmp/t/vid", record_video_size={"width": 390, "height": 844})
+    pg = ctx.new_page()
+    pg.goto(B + "/"); pg.wait_for_timeout(500)
+    pg.fill("#l-user", "admin"); pg.fill("#l-pass", "correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(1500)
+    pg.goto(B + "/#servers"); pg.wait_for_timeout(2500)
+    pg.locator(".m-row").nth(1).click(); pg.wait_for_timeout(1300)
+    pg.click("[data-m-back]"); pg.wait_for_timeout(1200)
+    pg.click('[data-apptab="sites"]'); pg.wait_for_timeout(1100)
+    pg.locator("#sites-view .m-row").nth(1).click(); pg.wait_for_timeout(1200)
+    pg.click("[data-st-back]"); pg.wait_for_timeout(1000)
+    pg.click('[data-apptab="dns"]'); pg.wait_for_timeout(1300)
+    pg.click('[data-apptab="home"]'); pg.wait_for_timeout(1200)
+    pg.click("#settings-btn"); pg.wait_for_timeout(1100)
+    pg.locator("[data-stab=users]").click(); pg.wait_for_timeout(1100)
+    pg.click("#settings-back"); pg.wait_for_timeout(1000)
+    ctx.close(); b.close()

@@ -1,0 +1,3 @@
+#!/bin/sh
+grep -q "bad.name" /tmp/t/sn/site && { echo "nginx: [emerg] test failed"; exit 1; }
+echo "nginx: configuration file test is successful"

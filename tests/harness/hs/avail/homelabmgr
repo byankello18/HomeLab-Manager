@@ -1,0 +1,92 @@
+# HomeLab Manager. Written by /opt/homelabmgr/nginxsite.py from /etc/homelabmgr.conf;
+# change the address or HTTPS from the dashboard's Settings, or edit /etc/homelabmgr.conf
+# and run: sudo python3 /opt/homelabmgr/nginxsite.py apply
+server {
+    listen 80;
+    server_name linuxdash.example.home dash.other.lan;
+    allow 192.0.2.0/24;
+    deny all;
+    root /tmp/hs/web;
+    # the CA certificate stays reachable over plain HTTP, so it can be fetched before it's trusted
+    location = /homelabmgr-ca.crt { default_type application/x-x509-ca-cert; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    server_name linuxdash.example.home dash.other.lan;
+    ssl_certificate /tmp/hs/tls/dashboard.crt;
+    ssl_certificate_key /tmp/hs/tls/dashboard.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:homelabmgr:1m;
+
+    root /tmp/hs/web;
+    index index.html;
+
+    # LAN only. Sign-in happens on the page itself; the API checks it.
+    allow 192.0.2.0/24;
+    deny all;
+
+    gzip on;
+    gzip_min_length 1024;
+    gzip_types application/json text/css application/javascript;
+
+    # the page always revalidates, so an upgrade shows up at once; its scripts and styles are
+    # loaded with ?v=<version>, so they can be kept until the next upgrade changes that
+    location = /index.html { add_header Cache-Control "no-cache"; }
+    location ~ ^/(css|js)/ { expires 30d; }
+
+    location = /homelabmgr-ca.crt { default_type application/x-x509-ca-cert; }
+
+    location = /api/upgrade {          # new dashboard versions are uploaded here
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        client_max_body_size 30m;
+    }
+
+    location = /api/restore {         # backup files are uploaded here
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 4m;
+    }
+
+    location = /api/brand/logo {      # your logo is uploaded here (the app allows up to 1 MB)
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 2m;
+    }
+
+    location = /api/brand/icon {      # app icons made from your logo (the app allows up to 512 KB)
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 1m;
+    }
+
+    location = /api/links/icon {      # Home tab link icons (the app allows up to 300 KB)
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 1m;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8088;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        client_max_body_size 16k;
+    }
+
+    location ~ /\. { deny all; }   # lock and temp files
+}

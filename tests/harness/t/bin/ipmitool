@@ -1,0 +1,17 @@
+#!/bin/sh
+# stand-in for ipmitool: prints what an old Supermicro X9 / iDRAC 6 says
+[ "$IPMI_PASSWORD" = "secret" ] || { echo "Error: Unable to establish IPMI v2 / RMCP+ session" >&2; exit 1; }
+case "$*" in
+  *"chassis power status"*) echo "Chassis Power is on" ;;
+  *"chassis power"*) echo "Chassis Power Control: Up/On" ;;
+  *"fru print"*) printf 'FRU Device Description : Builtin FRU Device (ID 0)\n Board Mfg             : Supermicro\n Board Product         : X9SRL-F\n' ;;
+  *sensor*) cat <<'S'
+CPU Temp         | 48.000     | degrees C  | ok    | 0.000     | 0.000     | 0.000     | 85.000    | 90.000    | 90.000
+System Temp      | 79.000     | degrees C  | nc    | -9.000    | -7.000    | -5.000    | 77.000    | 80.000    | 85.000
+FAN1             | 1500.000   | RPM        | ok    | 300.000   | 450.000   | 600.000   | 18975.000 | 19050.000 | 19125.000
+FAN2             | na         |            | na    | na        | na        | na        | na        | na        | na
+FAN3             | 150.000    | RPM        | cr    | 300.000   | 450.000   | 600.000   | 18975.000 | 19050.000 | 19125.000
+Vcpu             | 1.800      | Volts      | ok    | 1.242     | 1.260     | 1.395     | 1.899     | 2.088     | 2.106
+S
+  ;;
+esac

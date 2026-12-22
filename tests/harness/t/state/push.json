@@ -1,0 +1,21 @@
+{
+ "vapid": {
+  "private": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgKBlyfa7jlmPMBFqP\nYjKCl3mL07IyRB+F+6OjxVv98gihRANCAARqrPi9N5IcBnktAsjg0q0GLm8uJMt4\ndSS2PtM8ahBV8nc7Yy/EUqB/zKf0WgXziLgmLMHaKtY8EvtUfXQso7Tg\n-----END PRIVATE KEY-----\n",
+  "public": "BGqs-L03khwGeS0CyODSrQYuby4ky3h1JLY-0zxqEFXydztjL8RSoH_Mp_RaBfOIuCYswdoq1jwS-1R9dCyjtOA"
+ },
+ "devices": [
+  {
+   "id": "677ad88d3d3c",
+   "name": "Pixel",
+   "agent": "Chrome on Android",
+   "endpoint": "https://127.0.0.1:8460/p/abc",
+   "p256dh": "BPAgFfv0XqHFZ7YGXS4Q1fB1vqVxDOIbT8uyauSFnpQ6HkOABBruSnjRiRSMqZrbwCBHVXY2TsWk3xq5bT7mX5E",
+   "auth": "1gzNA2JnTWCEYw6dmlow-w",
+   "added": 1796617296,
+   "by": "admin",
+   "last_try": 1796673490,
+   "last_ok": 1796673490,
+   "last_error": ""
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+### Changing the dashboard address to bad.name
+nginx: [emerg] test failed
+!! nginx rejected the change; put the old config back

@@ -1,0 +1,75 @@
+# Builds, signs and publishes a release when VERSION changes on main (and there's no release for
+# that version yet), or when run by hand from the Actions tab. The release creates the v1.2.3 tag.
+# Needs one repository secret, RELEASE_SIGNING_KEY: the Ed25519 private key (PEM) that
+# matches server/release-key.pem. Dashboards install a release only if its signature checks out.
+# (Editing this file also runs it, which builds the current VERSION if it has no release yet.)
+# The checks in tests.yml run first; a release is only built if they all pass.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, .github/workflows/release.yml, .github/workflows/tests.yml]
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: "Skip the checks (only if they fail for a reason that isn't the code)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  # the checks have to pass first (tests.yml): nothing is built or published if one fails
+  tests:
+    if: ${{ !inputs.skip_tests }}
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: tests
+    if: ${{ always() && (needs.tests.result == 'success' || (inputs.skip_tests && needs.tests.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "VERSION isn't x.y.z or x.y.z-rc.n: $V"; exit 1; }
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V is already released"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+          grep -q "^## $V " CHANGELOG.md || { echo "CHANGELOG.md has no section for $V"; exit 1; }
+          echo "V=$V" >> "$GITHUB_ENV"
+
+      - name: Build
+        if: env.SKIP != '1'
+        run: |
+          mkdir -p dist pkg/homelabmgr
+          tar --exclude=./.git --exclude=./.github --exclude=./.gitignore --exclude=./tests --exclude=./CLAUDE.md --exclude=./pkg --exclude=./dist --exclude='__pycache__' -cf - . | tar -xf - -C pkg/homelabmgr
+          tar --sort=name --owner=0 --group=0 --numeric-owner -czf "dist/homelab-manager-$V.tar.gz" -C pkg homelabmgr
+
+      - name: Sign
+        if: env.SKIP != '1'
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          [ -n "$RELEASE_SIGNING_KEY" ] || { echo "Add the RELEASE_SIGNING_KEY secret (Settings → Secrets and variables → Actions)"; exit 1; }
+          umask 077
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          F="dist/homelab-manager-$V.tar.gz"
+          openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in "$F" -out "$F.sig"
+          rm -f "$RUNNER_TEMP/key.pem"
+          # the key must match the one dashboards trust, or nobody could install this
+          openssl pkeyutl -verify -pubin -inkey server/release-key.pem -rawin -in "$F" -sigfile "$F.sig"
+          (cd dist && sha256sum "homelab-manager-$V.tar.gz" > "homelab-manager-$V.tar.gz.sha256")
+
+      - name: Publish
+        if: env.SKIP != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="$V" '$0 ~ "^## "v" " {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          PRE=(); [[ "$V" == *-rc.* ]] && PRE=(--prerelease)     # a release candidate: offered only to dashboards that ask
+          gh release create "v$V" dist/* --target "$GITHUB_SHA" --title "$V" --notes-file notes.md "${PRE[@]}"
