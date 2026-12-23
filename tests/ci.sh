@@ -54,6 +54,7 @@ check "Hidden tabs" "python3 t_tabs.py" "tail -1 | grep -qx OK"
 check "Updater: release candidates" "python3 t_releases.py" "tail -1 | grep -qx OK"
 check "Backup and restore" "python3 t_backup.py" "tail -1 | grep -qx OK"
 check "Brand-new install, every page" "python3 t_fresh.py" "tail -1 | grep -qx OK"
+check "IP reservations" "python3 t_reserve.py" "tail -1 | grep -qx OK"
 check "Proxmox API" "python3 pveapi.py" "! grep -q Traceback"
 check "Proxmox other nodes" "python3 t_pvefail.py" "grep -q 'pve-a down' && ! grep -q Traceback"
 

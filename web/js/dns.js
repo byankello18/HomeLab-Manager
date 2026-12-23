@@ -162,18 +162,19 @@
       else (aliases[r.target] ||= []).push(r);
     }
     for (const c of st.clients) (devs[c.ip] ||= []).push(c);
+    const res = Object.fromEntries((st.reserved || []).map(x => [x.ip, x]));
     for (const r of st.dynamic || []) (dyn[r.value] ||= []).push(r);
     const pools = (s.dhcp_ranges || []).map(r => [ipNum(r.start), ipNum(r.end)]);
     const inPool = n => pools.some(([a, b]) => n >= a && n <= b);
     let used = 0, usedInPool = 0, rows = [];
     const showDev = !!st.linked.unifi;          // the Device column only means something with UniFi linked
     const big = last - first > 1100;
-    const cand = big ? [...new Set([...Object.keys(recs), ...Object.keys(devs), ...Object.keys(dyn), s.gateway].filter(Boolean)
+    const cand = big ? [...new Set([...Object.keys(recs), ...Object.keys(devs), ...Object.keys(dyn), ...Object.keys(res), s.gateway].filter(Boolean)
                         .map(ipNum).filter(n => n >= first && n <= last))].sort((a, b) => a - b)
                      : Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
     for (const n of cand) {
-      const ip = numIp(n), r = recs[ip] || [], d = devs[ip] || [], y = dyn[ip] || [], gw = ip === s.gateway;
-      const isUsed = r.length || d.length || y.length || gw, pool = inPool(n);
+      const ip = numIp(n), r = recs[ip] || [], d = devs[ip] || [], y = dyn[ip] || [], gw = ip === s.gateway, rv = res[ip];
+      const isUsed = r.length || d.length || y.length || gw || rv, pool = inPool(n);
       if (isUsed) { used++; if (pool) usedInPool++; }
       const kind = isUsed ? "used" : pool ? "pool" : "free";
       if (filter === "used" && !isUsed || filter === "free" && kind !== "free") continue;
@@ -184,15 +185,16 @@
           + (f[fq(x)] || []).map(t => ` <span class="badge b-warn">${esc(t)}</span>`).join("")).join("<br>")
         + y.map(x => `${r.length ? "<br>" : ""}<span>${esc(x.fqdn)}</span> <span class="sub">(registered itself on the DC)</span>`).join("")
         + (gw ? ` <span class="badge b-info">Gateway</span>` : "")
-        + (!isUsed ? `<span class="sub dn-pooltxt">${pool ? "DHCP pool" : ""}</span>` : "")
+        + (rv ? `${r.length || y.length ? "<br>" : ""}<span class="badge b-res">Reserved</span> <button class="dn-link" data-dn-res="${esc(ip)}">${esc(rv.name)}</button>${rv.note ? ` <span class="sub">— ${esc(rv.note)}</span>` : ""}` : "")
+        + (!isUsed ? `<span class="sub dn-pooltxt">${pool ? "DHCP pool" : ""}</span><button class="ghost sm dn-resbtn" data-dn-reserve="${esc(ip)}" title="Hold ${esc(ip)} without a DNS record">Reserve</button>` : "")
         + (d.length ? `<div class="dn-mob">${d.map(devHtml).join("<br>")}</div>` : "");
       const p = pings[ip];
       // always the same button, so the column lines up; after a ping it shows the result (click to ping again)
       const ping = `<button class="ghost sm dn-ping${p && p !== "…" ? (p.up ? " up" : " down") : ""}" data-dn-ping="${esc(ip)}" title="Ping ${esc(ip)}">${
         p === "…" ? `<span class="spin"></span>` : p ? (p.up ? `${p.ms ?? "<1"} ms` : "no reply") : "Ping"}</button>`;
       const suggest = r.length ? "" : (y[0]?.name || d[0]?.name || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 63);
-      rows.push(`<tr class="${kind} dn-row" tabindex="0" data-dn-row="${esc(ip)}" data-rec="${r[0] ? esc(r[0].id) : ""}" data-suggest="${esc(suggest)}"
-        title="${r.length ? `Change ${esc(fq(r[0]))}` : `Add a name for ${esc(ip)}`}"><td class="ip mono"><span class="ip-full">${esc(ip)}</span><span class="ip-short">${esc(short(ip))}</span></td><td class="dn-names">${names}</td>
+      rows.push(`<tr class="${kind} dn-row" tabindex="0" data-dn-row="${esc(ip)}" data-rec="${r[0] ? esc(r[0].id) : ""}"${rv && !r.length ? ` data-res="${esc(ip)}"` : ""} data-suggest="${esc(suggest)}"
+        title="${r.length ? `Change ${esc(fq(r[0]))}` : rv ? `Reserved: ${esc(rv.name)}` : `Add a name for ${esc(ip)}`}"><td class="ip mono"><span class="ip-full">${esc(ip)}</span><span class="ip-short">${esc(short(ip))}</span></td><td class="dn-names">${names}</td>
         ${showDev ? `<td class="dev">${d.map(devHtml).join("<br>")}</td>` : ""}<td class="ping">${ping}</td></tr>`);
     }
     const bitsN = +bits, mask = numIp(bitsN ? (0xFFFFFFFF << (32 - bitsN)) >>> 0 : 0), total = Math.max(0, last - first + 1);
@@ -231,6 +233,44 @@
       <tbody>${rows.join("") || `<tr><td colspan="${showDev ? 4 : 3}" class="empty">Nothing to show.</td></tr>`}</tbody></table></div>`;
   }
 
+  /* ---------- reservations: an address held without DNS (bookkeeping only) ---------- */
+  let resIp = null;          // the reservation being changed, or null for a new one
+  function openReserve(ip) {
+    const rv = (st.reserved || []).find(x => x.ip === ip) || null;
+    resIp = rv ? ip : null;
+    $("rv-title").textContent = rv ? `Reserved: ${ip}` : `Reserve ${ip}`;
+    $("rv-ip").value = ip; $("rv-name").value = rv?.name || ""; $("rv-note").value = rv?.note || "";
+    $("rv-save").textContent = rv ? "Save" : "Reserve";
+    $("rv-release").hidden = $("rv-dns").hidden = !rv;
+    $("rv-dns").disabled = !st.zones.length;
+    $("rv-who").textContent = rv?.by ? `Reserved by ${rv.by}${rv.at ? ` · ${new Date(rv.at * 1000).toLocaleDateString()}` : ""}` : "";
+    openModal("dn-res-modal");
+    setTimeout(() => $("rv-name").focus(), 0);
+  }
+  $("dn-res-form").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    try {
+      const r = await api("/api/dns/reserve", { reservation: { ip: $("rv-ip").value, name: $("rv-name").value, note: $("rv-note").value }, old_ip: resIp });
+      closeModalId("dn-res-modal"); toast(resIp ? "Saved." : `Reserved ${r.reservation.ip}.`); load();
+    } catch (e) { toast(e.message, true); }
+  });
+  $("rv-release").addEventListener("click", async () => {
+    const ip = resIp; closeModalId("dn-res-modal");
+    if (!await ask({ title: `Release ${ip}?`, ok: "Release", html: `<p>${esc(ip)} shows as free again.</p>` })) return openReserve(ip);
+    try { await api("/api/dns/release", { ip }); toast(`Released ${ip}.`); load(); } catch (e) { toast(e.message, true); }
+  });
+  $("dr-reserve").addEventListener("click", () => {
+    const ip = $("dr-ip").value.trim(), note = $("dr-note").value;
+    closeModalId("dn-rec-modal"); openReserve(ip);
+    if (note) $("rv-note").value = note;
+  });
+  $("rv-dns").addEventListener("click", () => {        // the record takes the reservation's place when it's saved
+    const rv = (st.reserved || []).find(x => x.ip === resIp);
+    closeModalId("dn-res-modal");
+    openRecord(null, { ip: resIp, name: (rv?.name || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 63) });
+    if (rv?.note) $("dr-note").value = rv.note;
+  });
+
   /* ---------- add / change a record ---------- */
   const recType = () => document.querySelector("input[name=dr-type]:checked").value;
   function openRecord(r = null, preset = {}) {
@@ -238,6 +278,7 @@
     $("dr-title").textContent = r ? `Change ${fq(r)}` : "Add Record";
     $("dr-save").textContent = r ? "Save" : "Add record";
     $("dr-delete").hidden = !r;
+    $("dr-reserve").hidden = !!r || !preset.ip || (st.reserved || []).some(x => x.ip === preset.ip);   // a free address: hold it instead
     const type = r?.type || preset.type || "A";
     document.querySelectorAll("input[name=dr-type]").forEach(x => x.checked = x.value === type);
     $("dr-zone").innerHTML = st.zones.map(z => `<option>${esc(z)}</option>`).join("");
@@ -269,7 +310,8 @@
     h.innerHTML = [other.length ? `<span class="warn-t">Also used by ${esc(other.join(", "))}</span>` : "",
       dyn.length ? `<span class="warn-t">${esc(dyn.join(", "))} registered itself on the DC with this address</span>` : "",
       dev ? `UniFi: ${esc(dev.name || "a device")} (${dev.fixed ? "fixed IP" : "DHCP"})` : "",
-      pool ? `<span class="warn-t">Inside the DHCP pool</span>` : "", !sub ? `<span class="sub">Not in any subnet on this page</span>` : ""].filter(Boolean).join(" · ");
+      pool ? `<span class="warn-t">Inside the DHCP pool</span>` : "", !sub ? `<span class="sub">Not in any subnet on this page</span>` : "",
+      (st.reserved || []).find(x => x.ip === ip) ? `Reserved for ${esc((st.reserved || []).find(x => x.ip === ip).name)}: the record takes its place` : ""].filter(Boolean).join(" · ");
   }
   function pushedMsg(pushed, done) {
     const bad = Object.entries(pushed || {}).filter(([, e]) => e);
@@ -424,6 +466,7 @@
   function rowOpen(row) {
     const r = row.dataset.rec && st.records.find(x => x.id === row.dataset.rec);
     if (r) return openRecord(r);
+    if (row.dataset.res) return openReserve(row.dataset.res);
     if (row.dataset.dnRow) openRecord(null, { ip: row.dataset.dnRow, name: row.dataset.suggest });
   }
   $("dn-main").addEventListener("keydown", e => {
@@ -441,6 +484,7 @@
       if (t.closest("[data-dn-show-hidden]")) { showHidden = !showHidden; return render(); }
       if (t.closest("[data-dn-new-alias]")) return openRecord(null, { type: "CNAME" });
       const ed = t.closest("[data-dn-edit]"); if (ed) return openRecord(st.records.find(r => r.id === ed.dataset.dnEdit));
+      const rs = t.closest("[data-dn-res], [data-dn-reserve]"); if (rs) return openReserve(rs.dataset.dnRes || rs.dataset.dnReserve);
       const row = !t.closest("button, a, input") && t.closest("tr.dn-row");
       if (row) return rowOpen(row);
       const fl = t.closest("[data-dn-filter]"); if (fl) { filter = fl.dataset.dnFilter; return render(); }

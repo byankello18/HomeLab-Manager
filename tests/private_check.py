@@ -5,7 +5,6 @@ import hashlib, re, subprocess, sys
 WORDS = {   # sha256 of a lowercase word (letters, digits and dashes) or of the first three parts of an IPv4 address
     "03b71073fd50e015293f7b21a14bc3778e2fc4da913bd7559511a7a532e01610",
     "54423e3f19178681f9803d00e317958eee9889024f090dbf4980bf179cf3da04",
-    "5673ff08ccd715f6f44726b1b5a185cfdc42d02fa96d69e0c3124619ff72f293",
     "5e85509d0e1f8a19eb86d6f0d386cb1ea11b17bc8cf628ab31a266725badf592",
     "639be49c44c014f20d0986947e36c0e4bb03f94d8587066750a93ecef6dd5293",
     "76ad2b77786302b35a5e0cb9d98fc689aa851a47b3385b4bb94e9785a10b4000",
@@ -14,7 +13,8 @@ WORDS = {   # sha256 of a lowercase word (letters, digits and dashes) or of the 
     "d60893a4805c67252dd46e05c09c6dc8fde20fa3b3d331b361f3da8f50476926",
     "f2f2ee7a6f2519c9b403839bf29ce417dc249591184ae01523c4df3b01cd9673",
 }
-ALLOW = {"CLAUDE.md": {"5673ff08ccd715f6f44726b1b5a185cfdc42d02fa96d69e0c3124619ff72f293"}}   # the GitHub account, in the notes for working on it
+ALLOW = {}          # file → hashes allowed there
+# (The GitHub account isn't listed: it's public, as the official repository's owner.)
 h = lambda w: hashlib.sha256(w.encode()).hexdigest()
 bad = {}
 for f in subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0"):

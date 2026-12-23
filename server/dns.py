@@ -7,6 +7,10 @@ UniFi gateway (its API; dnsunifi.py). Records changed on either one directly sho
 differences, each with a button to settle it one way or the other. UniFi's networks, DHCP
 ranges and devices also fill in the IP map. Every change to the list goes into a history that
 can undo it.
+
+Reservations hold an address on the IP map without a DNS record (a printer, a spare for later): they
+count as used and are skipped when the map suggests a free address. Bookkeeping only: they aren't sent
+to the DNS servers or to UniFi. Giving the address an A record turns its reservation into the record.
 """
 import ipaddress, json, os, random, re, secrets, socket, struct, subprocess, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -18,7 +22,7 @@ LINKS_FILE = os.path.join(collect.STATE_DIR, "dns-integrations.json")      # hol
 HISTORY_FILE = os.path.join(collect.STATE_DIR, "dns-history.jsonl")
 HOST_RE = re.compile(r"^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$")
 ID_RE = re.compile(r"^[0-9a-f]{12}$")
-MAX_RECORDS, MAX_SUBNETS, MAX_NOTE = 5000, 64, 80
+MAX_RECORDS, MAX_SUBNETS, MAX_NOTE, MAX_RESERVED = 5000, 64, 80, 2000
 PROVIDERS = ("dc", "unifi")
 NAMES = {"dc": "the DC", "unifi": "UniFi"}
 lock = threading.RLock()          # one change at a time, list and DNS servers together
@@ -45,7 +49,8 @@ def load():
     return {"zones": [z for z in d.get("zones") or [] if isinstance(z, str)],
             "subnets": [s for s in d.get("subnets") or [] if isinstance(s, dict) and s.get("cidr")],
             "records": [r for r in d.get("records") or [] if isinstance(r, dict) and ID_RE.match(str(r.get("id", "")))],
-            "hidden": [c for c in d.get("hidden") or [] if isinstance(c, str)][:MAX_SUBNETS * 4]}
+            "hidden": [c for c in d.get("hidden") or [] if isinstance(c, str)][:MAX_SUBNETS * 4],
+            "reserved": [x for x in d.get("reserved") or [] if isinstance(x, dict) and isinstance(x.get("ip"), str)][:MAX_RESERVED]}
 
 
 def save(d):
@@ -438,7 +443,12 @@ def save_record(entry, by, only=None):
         if old and old == rec:
             return rec, {}
         d["records"] = [rec if r["id"] == rid else r for r in d["records"]] if old else d["records"] + [rec]
+        was = next((x for x in d["reserved"] if rec["type"] == "A" and x["ip"] == rec.get("ip")), None)
+        if was:                                   # the address had a reservation: the record takes its place
+            d["reserved"] = [x for x in d["reserved"] if x is not was]
         save(d)
+        if was:
+            _log("release", f"Released {was['ip']} ({was['name']}): it's {fqdn(rec)} now", by, before=was)
         provs = {k: v for k, v in linked().items() if only is None or k in only}
         dns_changed = not old or {**old, "note": None} != {**rec, "note": None}
         ops = ([_op("delete", old)] if old and fqdn(old) != fqdn(rec) else []) + [_op("set", rec)] if dns_changed else []
@@ -775,6 +785,58 @@ def keep_warm():
     threading.Thread(target=loop, daemon=True).start()
 
 
+def _clean_reservation(entry):
+    if not isinstance(entry, dict):
+        raise ValueError("bad request")
+    try:
+        ip = str(ipaddress.IPv4Address(str(entry.get("ip") or "").strip()))
+    except ValueError:
+        raise ValueError("Enter an IPv4 address, like 192.168.1.50")
+    name = re.sub(r"\s+", " ", str(entry.get("name") or "")).strip()
+    if not name:
+        raise ValueError("Give it a name, like Printer or Spare for the new NAS")
+    if len(name) > 63:
+        raise ValueError("Keep the name to 63 characters")
+    note = re.sub(r"\s+", " ", str(entry.get("note") or "")).strip()
+    if len(note) > MAX_NOTE:
+        raise ValueError(f"Keep the note to {MAX_NOTE} characters")
+    return {"ip": ip, "name": name, **({"note": note} if note else {})}
+
+
+def reserve(entry, by, old_ip=None):
+    """Reserve an address (or change a reservation: old_ip is the one being changed). Bookkeeping only."""
+    with lock:
+        d = load()
+        r = _clean_reservation(entry)
+        rec = next((x for x in d["records"] if x["type"] == "A" and x.get("ip") == r["ip"]), None)
+        if rec:
+            raise ValueError(f"{r['ip']} already has a DNS record: {fqdn(rec)}")
+        if any(x["ip"] == r["ip"] for x in d["reserved"] if x["ip"] != old_ip):
+            raise ValueError(f"{r['ip']} is already reserved")
+        old = next((x for x in d["reserved"] if x["ip"] == old_ip), None) if old_ip else None
+        if old_ip and not old:
+            raise ValueError("That reservation no longer exists")
+        if not old and len(d["reserved"]) >= MAX_RESERVED:
+            raise ValueError("That's as many reservations as the list holds")
+        r.update(by=by or "", at=int(time.time()) if not old else old.get("at") or int(time.time()))
+        d["reserved"] = [r if x is old else x for x in d["reserved"]] if old else d["reserved"] + [r]
+        save(d)
+        _log("reserve", f"Changed the reservation for {r['ip']} ({r['name']})" if old else f"Reserved {r['ip']} ({r['name']})",
+             by, before=old, after=r)
+        return r
+
+
+def release(ip, by):
+    with lock:
+        d = load()
+        r = next((x for x in d["reserved"] if x["ip"] == str(ip or "").strip()), None)
+        if not r:
+            raise ValueError("That address isn't reserved")
+        d["reserved"] = [x for x in d["reserved"] if x is not r]
+        save(d)
+        _log("release", f"Released {r['ip']} ({r['name']})", by, before=r)
+
+
 def state():
     _viewed["at"] = time.time()
     d = load()
@@ -785,7 +847,7 @@ def state():
         f_dc = ex.submit(peek, "dc", provs["dc"], d["zones"]) if "dc" in provs else None
         seen = f_seen.result()
         dyn = f_dc.result().get("dynamic", []) if f_dc else []
-    return {"zones": d["zones"], "records": d["records"], "subnets": subnets(d, seen["networks"]),
+    return {"zones": d["zones"], "records": d["records"], "reserved": d["reserved"], "subnets": subnets(d, seen["networks"]),
             "clients": seen["clients"], "unifi_ok": seen["ok"], "unifi_error": seen.get("error"),
             "dynamic": dyn, "job": dict(job), "linked": {"dc": bool((lk.get("dc") or {}).get("host")) and "dc" in provs,
                                        "unifi": "unifi" in provs}}

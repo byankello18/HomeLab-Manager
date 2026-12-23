@@ -8,9 +8,9 @@
 # HomeLab Manager (homelabmgr)
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="The Dashboard: everything at a glance, with power, clusters, Proxmox and open alerts" width="32%">
-  <img src="docs/screenshots/vm-windows.png" alt="A VM's page with its OS connected: CPU, memory and network over the last day, disks, updates and settings" width="32%">
-  <img src="docs/screenshots/network.png" alt="Network: a subnet's IP map with its DNS records and the devices UniFi sees" width="32%">
+  <img src="docs/screenshots/dashboard-2.png" alt="The Dashboard: everything at a glance, with power, clusters, Proxmox and open alerts" width="32%">
+  <img src="docs/screenshots/vm-2.png" alt="A VM's page with its OS connected: CPU, memory and network over the last day, disks, updates and settings" width="32%">
+  <img src="docs/screenshots/network-2.png" alt="Network: a subnet's IP map with its DNS records, reservations and the devices UniFi sees" width="32%">
 </p>
 
 A self-hosted homelab app, served by nginx on one Ubuntu VM. It opens on the
@@ -145,10 +145,11 @@ To install your own unsigned builds from the page, add `ALLOW_UNSIGNED_UPGRADES=
 
 ### Updates from GitHub
 
-Under **Where Updates Come From**, set the repository (owner/name). A private
-repository also needs a token: a fine-grained token with **Contents: Read** on just
-that repository. The dashboard looks for a new version every 6 hours (or click
-**Check now**); it never installs one on its own.
+Updates come from the official repository, github.com/byankello18/HomeLab-Manager. The dashboard
+looks for a new version every 6 hours (or click **Check now**); it never installs one on its own.
+**Update Settings** has two switches: **Look for new versions every 6 hours** (turn it off and the
+dashboard doesn't contact GitHub at all) and **Offer release candidates**. A fork that publishes its
+own releases changes `REPO` in server/releases.py along with its own server/release-key.pem.
 
 **Offer release candidates** (off by default) also shows test versions before a release, like
 1.0.0-rc.1. They're published as GitHub pre-releases; a release candidate always sorts before its
@@ -614,6 +615,12 @@ The **DNS** section keeps your subnets, which address is what, host records (A)
 and aliases (CNAME) for your own zones (set in **Settings → DNS zones**). Each
 subnet has an IP map: every address, used or free, with its names, the device
 UniFi sees there and a ping button. History keeps every change and can undo it.
+
+To hold an address without a DNS record (a printer, a spare for later), hover a free address and click
+**Reserve** (on a phone, tap it and choose **Just reserve it**), and give it a name and a note. A
+reserved address counts as used and leaves the Free list. Reservations are kept here only: they
+aren't sent to your DNS servers or to UniFi, so they don't stop a device from taking the address. Open
+one to change it, release it, or **Make it a DNS record** (the record takes its place).
 
 Link DNS servers in **Settings → Integrations** and every change is copied to them:
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="440" viewBox="282 196 460 440" role="img" aria-label="HomeLab Manager">
+  <defs><linearGradient id="s-wall" gradientUnits="userSpaceOnUse" x1="0" y1="210" x2="0" y2="620"><stop offset="0" stop-color="#3a7fd6"/><stop offset="1" stop-color="#24519b"/></linearGradient></defs>
+  <path d="M352 340 V600 H672 V340" fill="none" stroke="url(#s-wall)" stroke-width="40" stroke-linejoin="round"/>
+  <path d="M300 385 L512 214 L722 385" fill="none" stroke="url(#s-wall)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="604" y="244" width="50" height="90" fill="url(#s-wall)"/>
+  <g fill="#2a63c9" stroke="#4fb0f0" stroke-width="8">
+    <rect x="410" y="380" width="204" height="58" rx="10"/><rect x="410" y="452" width="204" height="58" rx="10"/><rect x="410" y="524" width="204" height="58" rx="10"/>
+  </g>
+  <g fill="#34d399"><circle cx="586" cy="409" r="11"/><circle cx="586" cy="481" r="11"/><circle cx="586" cy="553" r="11"/></g>
+  <g fill="#8fd0f7"><rect x="432" y="401" width="70" height="16" rx="6"/><rect x="432" y="473" width="70" height="16" rx="6"/><rect x="432" y="545" width="70" height="16" rx="6"/></g>
+</svg>

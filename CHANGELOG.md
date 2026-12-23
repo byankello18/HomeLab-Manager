@@ -3,6 +3,20 @@
 The middle number goes up for new features, the last number for fixes. A release candidate
 (x.y.z-rc.n) comes before its release; versions before 1.0 (0.x) were the beta.
 
+## 1.0.0-rc.2 (2026-12-22)
+
+- New logo: the house with the servers inside, everywhere in the app (top bar, sign-in, About, the browser
+  tab, the phone app's icon and notifications). A simpler drawing is used where it's small. Dashboards made
+  their app icons from the old logo; they're made again from the new one on the next visit. Your own logo
+  (Settings → Appearance) stays.
+- Network → DNS: reserve an address without a DNS record (hover a free address and click Reserve; on a phone,
+  tap it and choose Just reserve it), with a name and a note. Reserved addresses count as used and leave the
+  Free list. Bookkeeping only: nothing is sent to the DNS servers or UniFi. A reservation can be changed,
+  released, or made into a DNS record, which takes its place.
+- Updates come only from the official repository, github.com/byankello18/HomeLab-Manager: the repository and
+  token settings are gone. About & Updates → Update Settings keeps "Look for new versions every 6 hours" and
+  "Offer release candidates", and they save as you pick them.
+
 ## 1.0.0-rc.1 (2026-12-22)
 
 The first release candidate for 1.0, and the first public release, under the GNU GPL v3.

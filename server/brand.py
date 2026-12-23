@@ -1,6 +1,7 @@
 """
 The app's name and logo as people see them (title bar, sign-in page, browser tab).
-Changed in Settings → Appearance; the defaults are "HomeLab Manager" and web/logo.svg.
+Changed in Settings → Appearance; the defaults are "HomeLab Manager" and web/logo.svg (with
+web/logo-small.svg, a simpler drawing, for the top bar and the browser tab).
 """
 import json, os, re, tempfile
 
@@ -9,7 +10,9 @@ import collect
 BRAND_FILE = os.path.join(collect.STATE_DIR, "brand.json")
 LOGO_FILE = os.path.join(collect.STATE_DIR, "brand-logo")
 DEFAULT_NAME = "HomeLab Manager"
-DEFAULT_LOGO = "logo.svg"
+DEFAULT_LOGO_VERSION = "2"      # raise when web/logo.svg changes: browsers fetch it again, and app icons are remade
+DEFAULT_LOGO = f"logo.svg?v={DEFAULT_LOGO_VERSION}"
+DEFAULT_LOGO_SMALL = f"logo-small.svg?v={DEFAULT_LOGO_VERSION}"
 MAX_LOGO = 1024 * 1024
 MAX_NAME = 40
 # the phone/desktop app icons (made by the page from the logo, so no image library is needed here)
@@ -47,11 +50,11 @@ def name():
 
 
 def logo_key():
-    """Changes whenever the logo does: the uploaded logo's time, or "default"."""
+    """Changes whenever the logo does: the uploaded logo's time, or the default logo's version."""
     try:
         return str(int(os.path.getmtime(LOGO_FILE)))
     except OSError:
-        return "default"
+        return "default-" + DEFAULT_LOGO_VERSION
 
 
 def icons_from():
@@ -106,8 +109,10 @@ def set_hidden_tabs(tabs):
 def get():
     """What the page needs: the name, the theme and where to load the logo from (changes when it does)."""
     key = logo_key()
-    logo = DEFAULT_LOGO if key == "default" else f"/api/brand/logo?v={key}"
-    return {"name": name(), "logo": logo, "custom_logo": logo != DEFAULT_LOGO, "default_name": DEFAULT_NAME,
+    custom = not key.startswith("default")
+    logo = f"/api/brand/logo?v={key}" if custom else DEFAULT_LOGO
+    return {"name": name(), "logo": logo, "logo_small": logo if custom else DEFAULT_LOGO_SMALL, "custom_logo": custom,
+            "default_name": DEFAULT_NAME,
             "logo_key": key, "icons_from": icons_from(), "theme": theme(), "hidden_tabs": hidden_tabs()}
 
 
@@ -128,7 +133,7 @@ def set_app_icon(size, data, made_from):
     px = APP_ICONS[size]
     if len(data) > 512 * 1024 or _png_size(data) != (px, px):
         raise ValueError(f"Expected a {px}x{px} PNG")
-    if not re.fullmatch(r"default|\d{1,12}", made_from or ""):
+    if not re.fullmatch(r"default(-\d{1,4})?|\d{1,12}", made_from or ""):
         raise ValueError("bad request")
     _write(_icon_path(size), data)
     _write(ICONS_META, json.dumps({"from": made_from}).encode())

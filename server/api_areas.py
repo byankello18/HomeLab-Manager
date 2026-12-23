@@ -56,6 +56,12 @@ class AreaRoutes:
                 return self.send(200, {"sync": dns.sync_state()})
             if path == "/api/dns/resolve-all":
                 return self.send(202, {"job": dns.start_all(str(body.get("which")), str(body.get("action")), by)})
+            if path == "/api/dns/reserve":
+                old = body.get("old_ip")
+                return self.send(200, {"reservation": dns.reserve(body.get("reservation"), by, str(old) if old else None)})
+            if path == "/api/dns/release":
+                dns.release(str(body.get("ip") or ""), by)
+                return self.send(200, {"ok": True})
             if path == "/api/dns/undo":
                 return self.send(200, {"pushed": dns.undo(str(body.get("id") or ""), by)})
             if path == "/api/dns/ping":

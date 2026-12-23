@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HomeLab Manager</title>
-<link rel="icon" id="favicon" href="logo.svg">
+<link rel="icon" id="favicon" href="logo-small.svg">
 <link rel="manifest" href="/api/manifest">
 <meta name="theme-color" content="#0e1115">
 <link rel="apple-touch-icon" href="/api/brand/icon?s=192">
@@ -39,7 +39,7 @@
 <div id="app" hidden>
 <header>
   <div class="brand">
-    <img class="logo" data-brand-logo src="logo.svg" alt="">
+    <img class="logo" data-brand-logo-small src="logo-small.svg" alt="">
     <div>
       <h1><span data-brand-name>HomeLab Manager</span> <button class="ver" id="about-btn" title="About & Updates">v__VERSION__</button></h1>
     </div>
@@ -755,8 +755,24 @@ if (Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinu
       <div class="field"><label for="dr-note">Note <span class="sub">(only kept here)</span></label><input id="dr-note" maxlength="80" placeholder="What it is"></div>
       <div class="sub" id="dr-where" style="font-size:12px;margin-bottom:10px"></div>
       <div class="form-actions" style="justify-content:space-between">
-        <button type="button" class="ghost danger" id="dr-delete">Delete record</button>
+        <span><button type="button" class="ghost danger" id="dr-delete">Delete record</button><button type="button" class="ghost" id="dr-reserve" title="Hold this address without a DNS record">Just reserve it</button></span>
         <button type="submit" class="primary" id="dr-save">Add record</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- DNS: reserve an address without DNS (bookkeeping only) -->
+<div class="modal" id="dn-res-modal">
+  <div class="modal-box">
+    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic net" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong id="rv-title">Reserve</strong></div><button type="button" data-close="dn-res-modal">Cancel</button></div>
+    <form class="modal-body" id="dn-res-form" autocomplete="off">
+      <div class="field"><label for="rv-ip">IP address</label><input id="rv-ip" spellcheck="false" inputmode="decimal"></div>
+      <div class="field"><label for="rv-name">Name</label><input id="rv-name" maxlength="63" placeholder="Printer"></div>
+      <div class="field"><label for="rv-note">Note</label><input id="rv-note" maxlength="80" placeholder="Spare for the new NAS"></div>
+      <div class="sub" style="font-size:12px;margin-bottom:10px">Kept here only: it isn't sent to your DNS servers or to UniFi, so it doesn't stop a device from taking this address. <span id="rv-who"></span></div>
+      <div class="form-actions" style="justify-content:space-between">
+        <span><button type="button" class="ghost danger" id="rv-release">Release</button> <button type="button" class="ghost" id="rv-dns">Make it a DNS record</button></span>
+        <button type="submit" class="primary" id="rv-save">Reserve</button></div>
     </form>
   </div>
 </div>

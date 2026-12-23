@@ -26,6 +26,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path.startswith("/sw.js"): return self.out(200, open("/home/claude/updash2/web/sw.js","rb").read(), "application/javascript")
         if self.path.startswith("/rack.html"): return self.out(200, open("/home/claude/updash2/web/rack.html","rb").read(), "text/html")
         if self.path.startswith("/logo.svg"): return self.out(200, open("/home/claude/updash2/web/logo.svg","rb").read(), "image/svg+xml")
+        if self.path.startswith("/logo-small.svg"): return self.out(200, open("/home/claude/updash2/web/logo-small.svg","rb").read(), "image/svg+xml")
         v=open("/home/claude/updash2/VERSION").read().strip()
         self.out(200, open("/home/claude/updash2/web/index.html").read().replace("__VERSION__", v).encode(), "text/html")
     def do_POST(self): self.api()

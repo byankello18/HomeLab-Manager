@@ -1,4 +1,4 @@
-"""New versions from a GitHub repository (About & updates).
+"""New versions from the official GitHub repository (About & updates).
 
 Each release on GitHub is built and signed by the repository's own workflow
 (.github/workflows/release.yml) when a version tag (v1.2.3) is pushed. It carries
@@ -8,20 +8,21 @@ Release candidates (1.2.3-rc.1) are GitHub pre-releases, offered only when "rc" 
 The dashboard installs a release only if the signature checks out against release-key.pem,
 which ships with the dashboard: a GitHub account alone can't push an update to it.
 
-Settings in releases.json (mode 600): {"repo": "owner/name", "token": "...", "check": true, "rc": false}
-A token is only needed for a private repository: a fine-grained token with Contents: Read on
-that one repository. A background thread looks for a new version every 6 hours (and at once
-after Check now or a settings change); the page gets the last answer from memory."""
+Updates come only from REPO, the official repository (public, so no token): a release has to
+be signed with the key behind release-key.pem anyway, so a fork changes both together.
+Settings in releases.json (mode 600): {"check": true, "rc": false}. A background thread looks for
+a new version every 6 hours (and at once after Check now or a settings change); the page gets the
+last answer from memory."""
 import json, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
 import archive, tlsctx
 
 STATE_DIR = os.environ.get("HOMELABMGR_STATE", "/var/lib/homelabmgr")
 CONF_FILE = os.path.join(STATE_DIR, "releases.json")
+REPO = os.environ.get("HOMELABMGR_RELEASES_REPO", "byankello18/HomeLab-Manager")    # the official repository
 KEY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "release-key.pem")
 API = os.environ.get("HOMELABMGR_GITHUB_API", "https://api.github.com")
 EVERY = 6 * 3600
 MAX_BYTES = 30 * 1024 * 1024
-REPO_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
 TAG_RE = re.compile(r"^v?(\d{1,3}\.\d{1,3}\.\d{1,3}(?:-rc\.\d{1,2})?)$")
 NAME = "homelab-manager-{}.tar.gz"         # the release file
 
@@ -37,32 +38,19 @@ def load_conf():
         with open(CONF_FILE) as f:
             c = json.load(f)
         if isinstance(c, dict):
-            return {"repo": str(c.get("repo") or ""), "token": str(c.get("token") or ""), "check": c.get("check", True) is not False,
-                    "rc": c.get("rc") is True}
+            return {"check": c.get("check", True) is not False, "rc": c.get("rc") is True}
     except (OSError, ValueError):
         pass
-    return {"repo": "", "token": "", "check": True, "rc": False}
+    return {"check": True, "rc": False}
 
 
 def public_conf():
-    c = load_conf()
-    return {"repo": c["repo"], "has_token": bool(c["token"]), "check": c["check"], "rc": c["rc"]}
+    return dict(load_conf(), repo=REPO)
 
 
 def save_conf(body):
-    """{repo, token (blank keeps the saved one), clear_token, check, rc}"""
-    old = load_conf()
-    repo = str(body.get("repo") or "").strip()
-    repo = re.sub(r"^(https?://)?(www\.)?github\.com/", "", repo, flags=re.I).strip("/")
-    repo = re.sub(r"\.git$", "", repo)
-    if repo and not REPO_RE.match(repo):
-        raise ValueError("Enter the repository as owner/name, like example-user/homelab-dashboard")
-    token = str(body.get("token") or "").strip()
-    if token and (len(token) > 255 or not re.match(r"^[A-Za-z0-9_]+$", token)):
-        raise ValueError("That doesn't look like a GitHub token")
-    if not token and not body.get("clear_token") and repo == old["repo"]:
-        token = old["token"]                    # left blank: keep it (a new repository needs its own)
-    c = {"repo": repo, "token": token, "check": body.get("check", True) is not False, "rc": body.get("rc") is True}
+    """{check, rc}"""
+    c = {"check": body.get("check", True) is not False, "rc": body.get("rc") is True}
     os.makedirs(STATE_DIR, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=STATE_DIR, prefix=".releases-")
     with os.fdopen(fd, "w") as f:
@@ -76,32 +64,17 @@ def save_conf(body):
 
 
 # ---------------------------------------------------------------- GitHub
-class _NoAuthOnRedirect(urllib.request.HTTPRedirectHandler):
-    """GitHub sends a release file from another host (a signed link): don't send the token there."""
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        new = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if new is not None and urllib.parse.urlparse(newurl).netloc != urllib.parse.urlparse(req.full_url).netloc:
-            new.headers.pop("Authorization", None)
-            new.unredirected_hdrs.pop("Authorization", None)
-        return new
-
-
-_opener = urllib.request.build_opener(_NoAuthOnRedirect, urllib.request.HTTPSHandler(context=tlsctx.verified()))
+_opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=tlsctx.verified()))
 
 
 def _get(url, c, accept="application/vnd.github+json", limit=2 * 1024 * 1024):
     h = {"Accept": accept, "User-Agent": "homelabmgr", "X-GitHub-Api-Version": "2022-11-28"}
-    if c.get("token"):
-        h["Authorization"] = f"Bearer {c['token']}"
     try:
         with _opener.open(urllib.request.Request(url, headers=h), timeout=60) as r:
             data = r.read(limit + 1)
     except urllib.error.HTTPError as e:
-        if e.code in (401, 403) and c.get("token"):
-            raise RuntimeError("GitHub refused the token: check it hasn't expired and can read this repository")
         if e.code == 404:
-            raise RuntimeError("GitHub can't find that repository" + ("" if c.get("token") else
-                               ": if it's private, add a token that can read it"))
+            raise RuntimeError(f"GitHub can't find {REPO}")
         if e.code == 403:
             raise RuntimeError("GitHub is limiting requests right now; try again later")
         raise RuntimeError(f"GitHub answered {e.code}")
@@ -113,7 +86,7 @@ def _get(url, c, accept="application/vnd.github+json", limit=2 * 1024 * 1024):
 
 
 def _releases(c):
-    rs = json.loads(_get(f"{API}/repos/{c['repo']}/releases?per_page=20", c))
+    rs = json.loads(_get(f"{API}/repos/{REPO}/releases?per_page=20", c))
     out = []
     for r in rs if isinstance(rs, list) else []:
         m = TAG_RE.match(r.get("tag_name") or "")
@@ -136,10 +109,6 @@ def _releases(c):
 
 def check_now():
     c = load_conf()
-    if not c["repo"]:
-        with _lock:
-            _last.update(at=0, error="", releases=[])
-        return
     try:
         rs = _releases(c)
         with _lock:
@@ -174,8 +143,6 @@ def download(version, dest_dir):
     """Download a release and check its signature. Returns (path of the verified .tar.gz in dest_dir,
     signature); raises RuntimeError with a plain message otherwise."""
     c = load_conf()
-    if not c["repo"]:
-        raise RuntimeError("Set the GitHub repository first")
     rs = _releases(c)
     with _lock:
         _last.update(at=int(time.time()), error="", releases=rs)

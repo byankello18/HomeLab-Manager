@@ -19,7 +19,7 @@ cookie; everything else below needs it (401 otherwise).
   GET  /api/autobackup                 automatic backups: settings (no secrets), last and next run
   POST /api/autobackup/save | /test | /run   settings; try the share; back up now
   GET  /api/releases                   new versions on GitHub, and where they come from
-  POST /api/releases/settings {repo, token, clear_token, check}   POST /api/releases/check
+  POST /api/releases/settings {check, rc}   POST /api/releases/check
   POST /api/releases/install {version}  a newer release: download, check its signature, install
   GET  /api/jobs                       recent jobs
   GET  /api/jobs/<id>?offset=N         job info + log from byte offset N
@@ -88,6 +88,8 @@ cookie; everything else below needs it (401 otherwise).
   POST /api/dns/resolve    {which: dc|unifi, action: push|adopt|remove|drop, fqdn}
   POST /api/dns/resolve-all {which, action: push|adopt}   runs in the background (202)
   GET  /api/dns/job                    how that's going: {running, text, done, total, count, error}
+  POST /api/dns/reserve    {reservation: {ip, name, note}, old_ip?}   hold an address without DNS (bookkeeping)
+  POST /api/dns/release    {ip}
   POST /api/dns/undo       {id}        a history entry
   POST /api/dns/ping       {ips}
   POST /api/dns/integrations/dc    {host}   ("" unlinks)

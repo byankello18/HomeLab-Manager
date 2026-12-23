@@ -448,7 +448,7 @@ async function refreshAbout() {
   $("ab-pass").addEventListener("keydown", e => { if (e.key === "Enter" && upFile) installUpgrade(); });
   try {
     let rel = await api("/api/releases");
-    if (rel.conf?.repo && !rel.checked) { renderReleases(rel); rel = await api("/api/releases/check", {}); }   // just restarted: look now
+    if (!rel.checked) { renderReleases(rel); rel = await api("/api/releases/check", {}); }   // just restarted: look now
     renderReleases(rel);
   }
   catch (e) { $("ab-gh").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
@@ -463,8 +463,7 @@ function renderReleases(rel) {
   const when = rel.checked ? `checked ${ago(rel.checked)}` : "not checked yet";
   const day = t => t ? new Date(t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
   let top;
-  if (!c.repo) top = `<div class="ab-st"><span class="ab-dot"></span><div><b>Not connected to GitHub</b><div class="sub">Set the repository below to get new versions here.</div></div></div>`;
-  else if (av) top = `<div class="ab-new">
+  if (av) top = `<div class="ab-new">
       <div class="ab-new-h"><b>Version ${esc(av.version)} is available</b><span class="sub">${esc(day(av.published))}${rel.newer.length > 1 ? ` · ${rel.newer.length} versions since yours` : ""}</span></div>
       <div class="changes">${rel.newer.map(n => `${rel.newer.length > 1 ? `<div class="ab-vh">${esc(n.version)}</div>` : ""}${mdLite(n.notes || "") || "<p>No release notes.</p>"}`).join("")}</div>
       <div class="ab-new-f"><button class="primary" id="ab-ginstall">Install ${esc(av.version)}</button></div>
@@ -472,27 +471,20 @@ function renderReleases(rel) {
   else if (rel.error) top = `<div class="ab-st warn"><span class="ab-dot"></span><div><b>Couldn't check GitHub</b><div class="sub">${esc(rel.error)}</div></div><span class="sp"></span><button class="sm" id="ab-check">Check now</button></div>`;
   else top = `<div class="ab-st ok"><span class="ab-dot"></span><div><b>${rel.checked ? "You're up to date" : "Checking GitHub…"}</b><div class="sub">${rel.latest ? `newest on GitHub: ${esc(rel.latest.version)} · ` : rel.checked ? "no releases on GitHub yet · " : ""}${rel.checked ? esc(when) : ""}</div></div><span class="sp"></span><button class="sm" id="ab-check">Check now</button></div>`;
   box.innerHTML = `${top}
-    <details class="ab-more"${c.repo ? "" : " open"}><summary>Where Updates Come From${c.repo ? ` <span class="sub">· ${esc(c.repo)}</span>` : ""}</summary>
-      <div class="field"><label for="ab-repo">GitHub repository</label><input id="ab-repo" value="${esc(c.repo || "")}" placeholder="owner/name" autocomplete="off" spellcheck="false"></div>
-      <div class="field"><label for="ab-token">Access token <span class="sub">· only for a private repository</span></label>
-        <input id="ab-token" type="password" autocomplete="off" placeholder="${c.has_token ? "saved · type to replace" : "none"}"></div>
-      <div class="sub" style="font-size:12px;margin:-4px 0 10px">A fine-grained token with <b>Contents: Read</b> on just this repository (GitHub → Settings → Developer settings → Fine-grained tokens).</div>
+    <details class="ab-more"><summary>Update Settings</summary>
+      <div class="sub" style="font-size:12.5px;margin:2px 0 10px">Updates come from <a href="https://github.com/${esc(c.repo)}" target="_blank" rel="noopener">github.com/${esc(c.repo)}</a>, and each one is checked against the release signature before it installs.</div>
       <label class="check"><input type="checkbox" id="ab-auto"${c.check !== false ? " checked" : ""}> Look for new versions every 6 hours</label>
       <label class="check"><input type="checkbox" id="ab-rc"${c.rc ? " checked" : ""}> Offer release candidates <span class="sub">· test versions before a release</span></label>
-      <div class="form-actions">${c.has_token ? `<button id="ab-tokdel">Remove token</button>` : ""}<button class="primary" id="ab-rsave">Save</button></div>
     </details>`;
   $("ab-check")?.addEventListener("click", async e => {
     e.target.disabled = true; e.target.innerHTML = `<span class="spin"></span> Checking`;
     try { renderReleases(await api("/api/releases/check", {})); } catch (err) { toast(err.message, true); e.target.disabled = false; e.target.textContent = "Check now"; }
   });
-  const save = async extra => {
-    try {
-      renderReleases(await api("/api/releases/settings", { repo: $("ab-repo").value, token: $("ab-token").value, check: $("ab-auto").checked, rc: $("ab-rc").checked, ...extra }));
-      toast("Saved.");
-    } catch (err) { toast(err.message, true); }
-  };
-  $("ab-rsave").addEventListener("click", () => save());
-  $("ab-tokdel")?.addEventListener("click", () => save({ token: "", clear_token: true }));
+  const open = () => box.querySelector(".ab-more").open = true;
+  ["ab-auto", "ab-rc"].forEach(id => $(id).addEventListener("change", async () => {   // saves as you pick
+    try { renderReleases(await api("/api/releases/settings", { check: $("ab-auto").checked, rc: $("ab-rc").checked })); open(); toast("Saved."); }
+    catch (err) { toast(err.message, true); }
+  }));
   $("ab-ginstall")?.addEventListener("click", installRelease);
 }
 function markUpdate(rel) {        // a dot on the version in the top bar while a new one waits
@@ -756,15 +748,16 @@ App.registerSettings({ title: "General", items: [["web", "Web Address & HTTPS"],
                        ["integrations", "Integrations"], ["backup", "Backup"]], onOpen: () => { loadUsers(); loadAutoBackup(); $("br-name").value = brandNow.name; } });
 
 /* ---------- the app's name and logo (Settings → Appearance); public, so the sign-in page shows them ---------- */
-let brandNow = { name: "HomeLab Manager", logo: "logo.svg" };
+let brandNow = { name: "HomeLab Manager", logo: "logo.svg", logo_small: "logo-small.svg" };
 function applyBrand(b) {
   brandNow = b;
   document.title = b.name;
   document.querySelectorAll("[data-brand-name]").forEach(e => e.textContent = b.name);
   document.querySelectorAll("img[data-brand-logo]").forEach(e => e.src = b.logo);
-  $("favicon").href = b.logo;
+  document.querySelectorAll("img[data-brand-logo-small]").forEach(e => e.src = b.logo_small || b.logo);   // a simpler drawing for small places
+  $("favicon").href = b.logo_small || b.logo;
   $("br-reset").disabled = !b.custom_logo;
-  try { localStorage.setItem("homelabmgr-brand", JSON.stringify({ name: b.name, logo: b.logo, theme: b.theme, hidden_tabs: b.hidden_tabs })); } catch {}
+  try { localStorage.setItem("homelabmgr-brand", JSON.stringify({ name: b.name, logo: b.logo, logo_small: b.logo_small, theme: b.theme, hidden_tabs: b.hidden_tabs })); } catch {}
   if (b.theme) setTheme(b.theme);
   if (Array.isArray(b.hidden_tabs)) setHiddenTabs(b.hidden_tabs);
 }
