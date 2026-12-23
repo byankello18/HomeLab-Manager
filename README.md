@@ -2,7 +2,7 @@
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="The Dashboard: everything at a glance, with power, clusters, Proxmox and open alerts" width="32%">
-  <img src="docs/screenshots/vm.png" alt="A VM's page with its OS connected: CPU, memory and network over the last day, disks, updates and settings" width="32%">
+  <img src="docs/screenshots/vm-windows.png" alt="A VM's page with its OS connected: CPU, memory and network over the last day, disks, updates and settings" width="32%">
   <img src="docs/screenshots/network.png" alt="Network: a subnet's IP map with its DNS records and the devices UniFi sees" width="32%">
 </p>
 
