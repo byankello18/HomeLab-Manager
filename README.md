@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo/homelab-manager.png" alt="HomeLab Manager" width="240"></p>
+
 # HomeLab Manager (homelabmgr)
 
 <p align="center">
