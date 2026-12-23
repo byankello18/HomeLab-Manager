@@ -1,4 +1,9 @@
-<p align="center"><img src="docs/logo/homelab-manager.png" alt="HomeLab Manager" width="240"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/homelab-manager-dark.png">
+    <img src="docs/logo/homelab-manager-light.png" alt="HomeLab Manager" width="240">
+  </picture>
+</p>
 
 # HomeLab Manager (homelabmgr)
 
