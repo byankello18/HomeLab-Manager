@@ -1,9 +1,9 @@
 # HomeLab Manager (homelabmgr)
 
 <p align="center">
-  <img src="docs/screenshots/proxmox-node.png" alt="A Proxmox node's page: CPU, memory and network over the last day, its storage and settings" width="32%">
-  <img src="docs/screenshots/ups.png" alt="The UPS page: mains, battery and load, the last 24 hours and power events" width="32%">
-  <img src="docs/screenshots/sign-in.png" alt="The sign-in page" width="32%">
+  <img src="docs/screenshots/dashboard.png" alt="The Dashboard: everything at a glance, with power, clusters, Proxmox and open alerts" width="32%">
+  <img src="docs/screenshots/vm.png" alt="A VM's page: CPU, memory and network over the last day, with its settings, backups and snapshots" width="32%">
+  <img src="docs/screenshots/network.png" alt="Network: a subnet's IP map with its DNS records and the devices UniFi sees" width="32%">
 </p>
 
 A self-hosted homelab app, served by nginx on one Ubuntu VM. It opens on the
