@@ -2344,6 +2344,3 @@
 
   /* DNS → IP map: reservations (an address held without DNS) */
   .badge.b-res { background: rgba(167,139,250,.14); color: #c4b5fd; border-color: rgba(167,139,250,.35); }
-  .dn-map .dn-resbtn { margin-left: 8px; opacity: 0; transition: opacity .12s; }
-  .dn-map tr:hover .dn-resbtn, .dn-map tr:focus-within .dn-resbtn, .dn-map .dn-resbtn:focus { opacity: 1; }
-  @media (hover: none) { .dn-map .dn-resbtn { display: none; } }   /* touch: the row's own dialog has Reserve instead */

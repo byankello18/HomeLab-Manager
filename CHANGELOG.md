@@ -3,6 +3,14 @@
 The middle number goes up for new features, the last number for fixes. A release candidate
 (x.y.z-rc.n) comes before its release; versions before 1.0 (0.x) were the beta.
 
+## 1.0.0-rc.3 (2026-12-26)
+
+- Network → DNS: reserving an address is now part of the Add Record dialog. Click a free address, give it a
+  name, and choose **Reserve IP Only** (kept here only) or **Reserve with DNS** (the A record, as before).
+  A reserved address opens in the same dialog with Release, Save and Reserve with DNS. The hover Reserve
+  button and the separate reservation dialog are gone. A name that's fine for a reservation but not for
+  DNS (spaces, symbols) gets a hint with a DNS-friendly version.
+
 ## 1.0.0-rc.2 (2026-12-22)
 
 - New logo: the house with the servers inside, everywhere in the app (top bar, sign-in, About, the browser

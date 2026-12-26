@@ -616,11 +616,12 @@ and aliases (CNAME) for your own zones (set in **Settings → DNS zones**). Each
 subnet has an IP map: every address, used or free, with its names, the device
 UniFi sees there and a ping button. History keeps every change and can undo it.
 
-To hold an address without a DNS record (a printer, a spare for later), hover a free address and click
-**Reserve** (on a phone, tap it and choose **Just reserve it**), and give it a name and a note. A
-reserved address counts as used and leaves the Free list. Reservations are kept here only: they
-aren't sent to your DNS servers or to UniFi, so they don't stop a device from taking the address. Open
-one to change it, release it, or **Make it a DNS record** (the record takes its place).
+Click a free address to name it. The dialog's **Name** works two ways: **Reserve with DNS** adds the host
+record (copied to the linked DNS servers), and **Reserve IP Only** just holds the address (a printer, a
+spare for later) with no DNS record. A reserved address counts as used and leaves the Free list.
+Reservations are kept here only: they aren't sent to your DNS servers or to UniFi, so they don't stop a
+device from taking the address. Click one to change it, **Release** it, or **Reserve with DNS** (the record
+takes its place). A reservation's name can be anything; a DNS name needs letters, numbers and dashes.
 
 Link DNS servers in **Settings → Integrations** and every change is copied to them:
 

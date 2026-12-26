@@ -743,11 +743,12 @@ if (Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinu
   <div class="modal-box">
     <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic dns" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 7.5h.01"/></svg></span><strong id="dr-title">Add Record</strong></div><button type="button" data-close="dn-rec-modal">Cancel</button></div>
     <form class="modal-body" id="dn-rec-form" autocomplete="off">
-      <div class="seg" role="radiogroup" aria-label="Kind">
+      <div class="seg" role="radiogroup" aria-label="Kind" id="dr-types">
         <label><input type="radio" name="dr-type" value="A" checked> Host (A)</label>
         <label><input type="radio" name="dr-type" value="CNAME"> Alias (CNAME)</label></div>
       <div class="field"><label for="dr-name">Name</label>
-        <div class="dr-name-row"><input id="dr-name" spellcheck="false" placeholder="server"><span class="dr-dot">.</span><select id="dr-zone" aria-label="Zone"></select></div></div>
+        <div class="dr-name-row"><input id="dr-name" spellcheck="false" placeholder="server"><span class="dr-dot">.</span><select id="dr-zone" aria-label="Zone"></select></div>
+        <div class="sub dr-hint" id="dr-name-hint"></div></div>
       <div class="field" id="dr-ip-field"><label for="dr-ip">IP address</label><input id="dr-ip" spellcheck="false" inputmode="decimal" placeholder="192.168.1.50">
         <div class="sub dr-hint" id="dr-ip-hint"></div></div>
       <div class="field" id="dr-target-field" hidden><label for="dr-target">Points to</label><input id="dr-target" spellcheck="false" placeholder="server.example.lan" list="dr-names"><datalist id="dr-names"></datalist></div>
@@ -755,24 +756,8 @@ if (Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinu
       <div class="field"><label for="dr-note">Note <span class="sub">(only kept here)</span></label><input id="dr-note" maxlength="80" placeholder="What it is"></div>
       <div class="sub" id="dr-where" style="font-size:12px;margin-bottom:10px"></div>
       <div class="form-actions" style="justify-content:space-between">
-        <span><button type="button" class="ghost danger" id="dr-delete">Delete record</button><button type="button" class="ghost" id="dr-reserve" title="Hold this address without a DNS record">Just reserve it</button></span>
+        <span><button type="button" class="ghost danger" id="dr-delete">Delete record</button><button type="button" class="ghost" id="dr-reserve" title="Hold this address with no DNS record: kept here only">Reserve IP Only</button></span>
         <button type="submit" class="primary" id="dr-save">Add record</button></div>
-    </form>
-  </div>
-</div>
-
-<!-- DNS: reserve an address without DNS (bookkeeping only) -->
-<div class="modal" id="dn-res-modal">
-  <div class="modal-box">
-    <div class="modal-head"><div class="mh-t"><span class="sv-ic mh-ic net" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><strong id="rv-title">Reserve</strong></div><button type="button" data-close="dn-res-modal">Cancel</button></div>
-    <form class="modal-body" id="dn-res-form" autocomplete="off">
-      <div class="field"><label for="rv-ip">IP address</label><input id="rv-ip" spellcheck="false" inputmode="decimal"></div>
-      <div class="field"><label for="rv-name">Name</label><input id="rv-name" maxlength="63" placeholder="Printer"></div>
-      <div class="field"><label for="rv-note">Note</label><input id="rv-note" maxlength="80" placeholder="Spare for the new NAS"></div>
-      <div class="sub" style="font-size:12px;margin-bottom:10px">Kept here only: it isn't sent to your DNS servers or to UniFi, so it doesn't stop a device from taking this address. <span id="rv-who"></span></div>
-      <div class="form-actions" style="justify-content:space-between">
-        <span><button type="button" class="ghost danger" id="rv-release">Release</button> <button type="button" class="ghost" id="rv-dns">Make it a DNS record</button></span>
-        <button type="submit" class="primary" id="rv-save">Reserve</button></div>
     </form>
   </div>
 </div>
