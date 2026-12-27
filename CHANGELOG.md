@@ -3,6 +3,11 @@
 The middle number goes up for new features, the last number for fixes. A release candidate
 (x.y.z-rc.n) comes before its release; versions before 1.0 (0.x) were the beta.
 
+## 1.0.0-rc.6 (2026-12-27)
+
+- Pages no longer shift sideways when one needs a scrollbar and the next doesn't (DNS to Sites, Settings to
+  Servers): the scrollbar's room is kept on every page. The sign-in page is left as it was.
+
 ## 1.0.0-rc.5 (2026-12-27)
 
 - Network: DNS and Sites are now the same width, so the DNS/Sites switch and the page under it stay put when

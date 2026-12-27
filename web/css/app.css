@@ -1333,6 +1333,8 @@
     #sites-view .m-list { margin-top: 6px; }
   }
   /* phones: the whole layout a touch smaller (everything scales together, so it stays in proportion) */
+  html { scrollbar-gutter: stable; }     /* room for the scrollbar kept on short pages too, so nothing shifts between pages */
+  html:has(#login-view:not([hidden])) { scrollbar-gutter: auto; }   /* the sign-in page never scrolls: no empty strip */
   @media (max-width: 760px) { html { zoom: .88; } }
   @media (max-width: 760px) { .appnav button:hover:not(.on) { color: var(--muted); } }   /* a tap leaves "hover" stuck on phones */
   /* phones: pages slide (js: App.vt). The top bar and tab bar stay put; only the page moves. */
