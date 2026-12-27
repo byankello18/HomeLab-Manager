@@ -1,6 +1,6 @@
 # Network tab: the DNS/Sites switch and the page under it don't move when switching sections, at desktop
-# widths, with real scrollbars showing (DNS is long enough to scroll, Sites isn't); on a phone both are full
-# width. Prints OK or PROBLEM.
+# widths, with real scrollbars showing (DNS is long enough to scroll, Sites isn't), and no empty strip kept for
+# a scrollbar on the short page. Prints OK or PROBLEM.
 from playwright.sync_api import sync_playwright
 bad = []
 with sync_playwright() as pw:
@@ -19,7 +19,8 @@ with sync_playwright() as pw:
             r[s].append(pg.evaluate("innerWidth - document.documentElement.clientWidth"))   # scrollbar room
             pg.screenshot(path=f"/tmp/t/net_{s}_{w}.png")
         if w > 760 and not r["dns"][3]: bad.append(f"{w}px: no scrollbar showing, so this checks nothing")
-        if r["dns"][:3] != r["sites"][:3]: bad.append(f"{w}px: DNS {r['dns']} vs Sites {r['sites']} (switch left, page left, page width)")
+        if r["dns"][:2] != r["sites"][:2] or (w > 1300 and r["dns"][2] != r["sites"][2]): bad.append(f"{w}px: DNS {r['dns']} vs Sites {r['sites']} (switch left, page left, page width)")
+        if r["sites"][3]: bad.append(f"{w}px: an empty scrollbar strip on Sites")
         if errs: bad.append(f"{w}px page errors: {errs}")
         pg.close()
 print("OK" if not bad else "PROBLEM: " + " | ".join(bad))

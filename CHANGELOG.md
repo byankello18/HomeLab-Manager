@@ -3,6 +3,12 @@
 The middle number goes up for new features, the last number for fixes. A release candidate
 (x.y.z-rc.n) comes before its release; versions before 1.0 (0.x) were the beta.
 
+## 1.0.0-rc.7 (2026-12-27)
+
+- No more empty strip at the right edge of short pages (from rc.6). Instead, the centred pages (Settings,
+  Dashboard, Apps, Network) are centred on the whole window, so they still don't shift when one page scrolls
+  and the next doesn't.
+
 ## 1.0.0-rc.6 (2026-12-27)
 
 - Pages no longer shift sideways when one needs a scrollbar and the next doesn't (DNS to Sites, Settings to

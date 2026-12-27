@@ -317,7 +317,9 @@
   .toolbar { padding: 4px 24px 6px; }
   .toolbar .sp { flex: 1; }
   #filter { min-width: 240px; }
-  .settings-page { max-width: 1060px; margin: 0 auto; padding: 8px 24px 40px; }
+  /* centred pages (Settings, Dashboard, Apps, Network) are centred on the whole window, not the room left beside a
+     scrollbar, so they stay put when one page scrolls and the next doesn't */
+  .settings-page { max-width: 1060px; margin: 0 0 0 max(0px, calc((100vw - 1060px) / 2)); padding: 8px 24px 40px; }
   .sp-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
   .sp-head h2 { margin: 0; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text); font-weight: 650; }
   .settings-page .settings > section > h4 { display: none; }   /* the tab names it */
@@ -790,10 +792,10 @@
   .toast.show { display: block; } .toast.error { border-color: var(--bad); color: #f0a29d; }
 
   /* the Servers tab is centered: the list on the left, and room for two host tiles side by side on the right */
-  #dash-view { max-width: 1566px; margin: 0 auto; }
+  #dash-view { max-width: 1566px; margin: 0 0 0 max(0px, calc((100vw - 1566px) / 2)); }
 
   /* ---------- Sites tab ---------- */
-  #sites-view { max-width: 1248px; margin: 0 auto; }          /* centered, the same width as DNS so the switch above doesn't move */
+  #sites-view { max-width: 1248px; margin: 0 0 0 max(0px, calc((100vw - 1248px) / 2)); }   /* the same width as DNS so the switch above doesn't move */
   #sites-view main { padding: 8px 24px 40px; }
   .st-list { display: grid; gap: 8px; }
   .st-row { display: flex; align-items: flex-start; gap: 12px; background: var(--panel); border: 1px solid var(--line);
@@ -829,7 +831,7 @@
   img[data-brand-logo] { object-fit: contain; }   /* any shape of uploaded logo fits its box */
 
   /* ---------- Home tab ---------- */
-  #home-view { max-width: 1088px; margin: 0 auto; }
+  #home-view { max-width: 1088px; margin: 0 0 0 max(0px, calc((100vw - 1088px) / 2)); }
   .hm-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 16px 24px 4px; min-height: 40px; }
   .hm-bar .sp { flex: 1; }
   .hm-edit-tools { display: flex; gap: 8px; }
@@ -950,11 +952,11 @@
   }
 
   /* ---------- DNS tab ---------- */
-  #dns-view { max-width: 1248px; margin: 0 auto; }
+  #dns-view { max-width: 1248px; margin: 0 0 0 max(0px, calc((100vw - 1248px) / 2)); }
   /* Rack tab: its page fills the space under the top bar */
   #rack-frame { display: block; width: 100%; border: 0; background: var(--bg); }
   /* Network tab: the DNS | Sites switch above its two sections */
-  .net-bar { padding: 16px 24px 0; max-width: 1248px; margin: 0 auto; box-sizing: border-box; }
+  .net-bar { padding: 16px 24px 0; max-width: 1248px; margin: 0 0 0 max(0px, calc((100vw - 1248px) / 2)); box-sizing: border-box; }
   .net-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
   .net-seg button { background: transparent; border: 0; color: var(--muted); padding: 6px 16px; border-radius: 7px; font-weight: 600; }
   .net-seg button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line2); }
@@ -1333,8 +1335,6 @@
     #sites-view .m-list { margin-top: 6px; }
   }
   /* phones: the whole layout a touch smaller (everything scales together, so it stays in proportion) */
-  html { scrollbar-gutter: stable; }     /* room for the scrollbar kept on short pages too, so nothing shifts between pages */
-  html:has(#login-view:not([hidden])) { scrollbar-gutter: auto; }   /* the sign-in page never scrolls: no empty strip */
   @media (max-width: 760px) { html { zoom: .88; } }
   @media (max-width: 760px) { .appnav button:hover:not(.on) { color: var(--muted); } }   /* a tap leaves "hover" stuck on phones */
   /* phones: pages slide (js: App.vt). The top bar and tab bar stay put; only the page moves. */
@@ -1852,7 +1852,7 @@
   }
 
   /* ---------- the Dashboard tab (js/dashboard.js) ---------- */
-  .db-main { --db-r: 22px; max-width: 1480px; margin: 0 auto; padding: 22px 24px 40px; display: grid; gap: 16px;
+  .db-main { --db-r: 22px; max-width: 1480px; margin: 0 0 0 max(0px, calc((100vw - 1480px) / 2)); padding: 22px 24px 40px; display: grid; gap: 16px;
     grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: dense; }
   .db-card { --a: 91,156,240; position: relative; overflow: hidden; min-width: 0; border-radius: var(--db-r); padding: 18px 20px;
     border: 1px solid rgba(255,255,255,.06); display: flex; flex-direction: column; gap: 12px;
