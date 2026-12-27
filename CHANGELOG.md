@@ -3,6 +3,11 @@
 The middle number goes up for new features, the last number for fixes. A release candidate
 (x.y.z-rc.n) comes before its release; versions before 1.0 (0.x) were the beta.
 
+## 1.0.0-rc.8 (2026-12-27)
+
+- Frosted Glass: the TrueNAS card on the Servers page no longer looks lighter than the other server cards (it
+  had a second glass layer from when it stood on its own).
+
 ## 1.0.0-rc.7 (2026-12-27)
 
 - No more empty strip at the right edge of short pages (from rc.6). Instead, the centred pages (Settings,

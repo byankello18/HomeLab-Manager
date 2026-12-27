@@ -2077,7 +2077,7 @@
                 radial-gradient(760px 620px at 42% 112%, rgba(219,39,119,.20), transparent 68%),
                 radial-gradient(500px 500px at 70% 55%, rgba(59,130,246,.08), transparent 70%); }
   html[data-theme="glass"] :is(.sv-view, .mo-view, .sv-unit, .sv-vms, .integ, .hm-group, .dn-card, .dn-scroll, .modal-box,
-      .grid > .card, .settings-nav, .toast, .tn-card, .ups-card) {
+      .grid > .card, .settings-nav, .toast) {     /* not the server cards: they sit on .sv-view's glass already */
     background-color: var(--panel); backdrop-filter: var(--glass); -webkit-backdrop-filter: var(--glass);
     border-color: rgba(255,255,255,.1); box-shadow: var(--glass-shadow); }
   html[data-theme="glass"] :is(.sv-view, .mo-view) { border-radius: 20px; }
