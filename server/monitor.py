@@ -382,9 +382,10 @@ def issues(data=None, ups_state=None, tn_state=None, ts_state=None):
         bad = [c["name"] for c in cs if c.get("health") == "unhealthy"]
         if bad:
             _issue(out, f"vm:{k}:containers", "vm", "bad", name, f"Unhealthy container{'s' if len(bad) != 1 else ''}: " + ", ".join(bad[:4]), k)
-        worst = max([d.get("pct") or 0 for d in h.get("disks") or []] or [0])
+        own = [d for d in h.get("disks") or [] if not d.get("net")]     # shares: the NAS warns about its own space
+        worst = max([d.get("pct") or 0 for d in own] or [0])
         if worst >= 80:
-            d = max(h["disks"], key=lambda d: d.get("pct") or 0)
+            d = max(own, key=lambda d: d.get("pct") or 0)
             _issue(out, f"vm:{k}:disk", "storage", "bad" if worst >= 90 else "warn", name, f"Disk {round(worst)}% full" + (f" ({d['mount']})" if d.get("mount") else ""), k)
         if h.get("security"):
             _issue(out, f"vm:{k}:security", "updates", "bad", name, f"{h['security']} security update{'s' if h['security'] != 1 else ''}"

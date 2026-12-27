@@ -456,7 +456,8 @@ dashboard can't show at a glance: what happened while you weren't looking.
 
 - **The Week in Numbers:** updates installed, containers updated, backups, website uptime, power used by
   the rack (from the UPS), alerts and how many cleared on their own.
-- **Where the Disk Space Went:** how much each VM grew or shrank. **TrueNAS Storage:** each pool's change
+- **VM Storage Summary:** how much each VM's own disks grew or shrank (network shares mounted on a VM, such as
+  NFS or SMB from a NAS, aren't counted: the NAS's growth shows under its storage). **TrueNAS Storage:** each pool's change
   and how full it is, its last scrub (and any errors it found, or a resilver), plus how much each server sent and received over the network that week (from TrueNAS's
   own reporting; a server that was off shows no traffic).
 - **Plex** (if it's set up): hours watched, plays, how many were transcoded, the most streams at once,

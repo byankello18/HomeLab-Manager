@@ -395,8 +395,10 @@ function card(h, q, now) {
     const sp = 100 * (1 - h.mem.swap_free / h.mem.swap_total);
     meters.push(diskTile("Swap", sp, `${bytes(h.mem.swap_total - h.mem.swap_free)} used of ${bytes(h.mem.swap_total)}`, level(sp, 50, 80)));
   }
-  for (const dk of h.disks || [])
+  for (const dk of (h.disks || []).filter(x => !x.net))
     meters.push(diskTile(dk.mount, dk.pct, `${bytes(dk.avail)} free of ${bytes(dk.size)}`, level(dk.pct)));
+  for (const dk of (h.disks || []).filter(x => x.net))    // shares from a NAS or the host: shown, never a warning
+    meters.push(diskTile(dk.mount, dk.pct, `${bytes(dk.avail)} free of ${bytes(dk.size)}`, "share", "Network share"));
 
   const win = isWin(h);
   const yesNo = (v, good, bad) => v ? `<span class="good">${good}</span>` : `<span class="warn-t">${bad}</span>`;

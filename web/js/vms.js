@@ -80,7 +80,7 @@ function health(h) {
   const d = h.docker || {};
   const cs = d.containers || [];
   const memPct = h.mem?.total ? 100 * (1 - h.mem.available / h.mem.total) : 0;
-  const worstDisk = Math.max(0, ...(h.disks || []).map(x => x.pct));
+  const worstDisk = Math.max(0, ...(h.disks || []).filter(x => !x.net).map(x => x.pct));   // shares: the NAS warns about its own space
   const contUpdates = cs.filter(c => c.update_status === "update" || (c.update_status === "recreate" && c.compose_project));
   const stopped = cs.filter(c => c.state !== "running" && c.state !== "created");
   const unhealthy = cs.filter(c => c.health === "unhealthy");

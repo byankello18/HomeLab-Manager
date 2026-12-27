@@ -3,6 +3,15 @@
 The middle number goes up for new features, the last number for fixes. A release candidate
 (x.y.z-rc.n) comes before its release; versions before 1.0 (0.x) were the beta.
 
+## 1.0.0-rc.4 (2026-12-27)
+
+- Weekly email: the disk section is now **VM Storage Summary** and counts only each VM's own disks. Network
+  shares mounted on a VM (NFS, SMB, SSHFS and the like) were counted as the VM's disk, so a VM writing to the
+  NAS looked like it grew. Readings from before counted the shares, so each VM starts fresh: VMs come back
+  into the section once there are two days of new readings.
+- A full network share is no longer a disk alert on the VM (the NAS warns about its own space). The VM page
+  still shows shares, in grey, marked Network share.
+
 ## 1.0.0-rc.3 (2026-12-26)
 
 - Network → DNS: reserving an address is now part of the Add Record dialog. Click a free address, give it a

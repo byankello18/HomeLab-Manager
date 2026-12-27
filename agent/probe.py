@@ -14,6 +14,9 @@ def helper(name):
 
 SKIP_FS = {"tmpfs", "devtmpfs", "squashfs", "overlay", "efivarfs", "ramfs",
            "fuse.lxcfs", "nsfs", "tracefs", "autofs", "devpts", "proc", "sysfs"}
+# shares from somewhere else (a NAS, the host): listed, but not counted as the VM's own disk
+NET_FS = {"nfs", "nfs4", "cifs", "smb3", "smbfs", "fuse.sshfs", "sshfs", "9p", "virtiofs", "glusterfs",
+          "fuse.glusterfs", "ceph", "fuse.ceph", "fuse.rclone", "fuse.s3fs", "davfs", "fuse.davfs2", "afs", "lustre", "beegfs"}
 
 
 def run(cmd, timeout=20):
@@ -78,8 +81,11 @@ def disks():
         size, used, avail = int(size), int(used), int(avail)
         if size == 0:
             continue
-        res.append({"mount": mnt, "fstype": fstype, "size": size, "used": used, "avail": avail,
-                    "pct": round(100.0 * used / max(1, used + avail), 1)})
+        d = {"mount": mnt, "fstype": fstype, "size": size, "used": used, "avail": avail,
+             "pct": round(100.0 * used / max(1, used + avail), 1)}
+        if fstype in NET_FS or dev.startswith("//"):
+            d["net"] = True
+        res.append(d)
     return res
 
 

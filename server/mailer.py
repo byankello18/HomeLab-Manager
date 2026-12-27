@@ -411,7 +411,7 @@ def render(sm, mode="auto", theme="default", app_name="HomeLab Manager", logo=No
                 + (f'<div class="tx" style="font-size:22px;font-weight:700;{c("tx")};padding:16px 0 4px">All quiet. Nothing happened, nothing\'s coming up.</div>' if quiet else "")
                 + ((gap(16) + h2("The Week in Numbers") + f'<div class="tiles" style="font-size:0;margin:0 -5px">{"".join(tiles)}</div>') if tiles else ""), "22px 24px")
 
-    disks = card(h2("Where the Disk Space Went") + bars(sm["disks"])) if sm["disks"] else ""
+    disks = card(h2("VM Storage Summary") + bars(sm["disks"])) if sm["disks"] else ""
     hap = card(h2("While You Weren't Looking") + rows(line(h["title"], h["text"], when=_when(h["t"])) for h in sm["happened"])) if sm["happened"] else ""
     nas = ""
     for g in sm["nas"]:
@@ -502,7 +502,7 @@ def render(sm, mode="auto", theme="default", app_name="HomeLab Manager", logo=No
         f"{n['uptime']}% website uptime across {n['sites']} sites" if n.get("uptime") is not None else "",
         f"{n['alerts']} alerts, {n.get('alerts_cleared', 0)} cleared on their own" if n.get("alerts") else ""] if t]
     if sm["disks"]:
-        tx += ["", "WHERE THE DISK SPACE WENT"] + [f"  {r['name']}: {_signed(r['change'])}" + (f" (now {r['pct']}%)" if r.get("pct") is not None else "") for r in sm["disks"]]
+        tx += ["", "VM STORAGE SUMMARY"] + [f"  {r['name']}: {_signed(r['change'])}" + (f" (now {r['pct']}%)" if r.get("pct") is not None else "") for r in sm["disks"]]
     for g in sm["nas"]:
         tx += ["", f"TRUENAS: {g['name']}"] + [f"  {r['name']}: " + "; ".join(x for x in ("" if r["change"] is None else _signed(r["change"]),
                                                                                          f"{r['pct']}% full" if r.get("pct") is not None else "",

@@ -472,6 +472,7 @@
   .vc2 .vc2-disks .bar, .vc2 .ht-ds .bar, .vc2-dsl .bar { height: 11px; border-radius: 999px; border: 0; background: #222a33; }
   .vc2 .vc2-disks .bar > i, .vc2 .ht-ds .bar > i, .vc2-dsl .bar > i { border-radius: 999px; background: #2dd4bf; }
   .vc2 .bar.warn > i { background: var(--warn); } .vc2 .bar.bad > i { background: var(--bad); }
+  .dk.share .dk-pct { color: var(--muted); } .vc2 .dk .bar.share > i { background: #64748b; }
   .vc2 .vc-body { padding: 14px 20px 16px; border-top: 1px solid var(--line); }
   .vc2 .vc-body .facts { margin-top: 0; }
   .vc2-st { display: flex; align-items: center; gap: 10px; }

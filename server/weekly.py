@@ -42,6 +42,10 @@ def _write(d):
     os.replace(tmp, STATE_FILE)
 
 
+# disk readings that aren't a connected VM's: vCenter-only VMs, Proxmox storage and containers, TrueNAS pools
+_NOT_VM = ("vc:", "pvest:", "pve:", "pool:", "tn:")
+
+
 def _day(t):
     return datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d")
 
@@ -64,10 +68,17 @@ def sample(now=None):
         # ---- disk use: each OS-connected machine, each vCenter-only VM, each TrueNAS pool
         disk = day.setdefault("disk", {})
         names = d.setdefault("names", {})
+        if not seen.get("disk_local"):
+            # 1.0.0-rc.4: a VM's disk is its own disks only, not shares mounted from elsewhere. Readings from
+            # before counted the shares, so they're dropped and each VM starts fresh (storage readings stay)
+            for dd in d["days"].values():
+                for m in [m for m in dd.get("disk") or {} if not m.startswith(_NOT_VM)]:
+                    del dd["disk"][m]
+            seen["disk_local"] = 1
         hosts = [h for h in st.get("hosts") or [] if h.get("ok")]
         known = set()
         for h in hosts:
-            ds = [x for x in h.get("disks") or [] if isinstance(x, dict) and x.get("size")]
+            ds = [x for x in h.get("disks") or [] if isinstance(x, dict) and x.get("size") and not x.get("net")]
             if ds:
                 disk[h["host"]] = [sum(int(x.get("used") or 0) for x in ds), sum(int(x.get("size") or 0) for x in ds)]
                 names[h["host"]] = _vm_name(h)
