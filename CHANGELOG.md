@@ -3,6 +3,11 @@
 The middle number goes up for new features, the last number for fixes. A release candidate
 (x.y.z-rc.n) comes before its release; versions before 1.0 (0.x) were the beta.
 
+## 1.0.0-rc.5 (2026-12-27)
+
+- Network: DNS and Sites are now the same width, so the DNS/Sites switch and the page under it stay put when
+  you change sections (Sites was a little narrower, and everything shifted).
+
 ## 1.0.0-rc.4 (2026-12-27)
 
 - Weekly email: the disk section is now **VM Storage Summary** and counts only each VM's own disks. Network

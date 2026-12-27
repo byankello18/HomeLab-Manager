@@ -50,6 +50,7 @@ check "Proxmox in the weekly email" "python3 t_pveweek.py" "tail -1 | grep -qx O
 check "TrueNAS in the weekly email" "python3 t_tnweek.py" "tail -1 | grep -qx OK"
 check "Tailscale route" "python3 t_tsroute.py" "tail -1 | grep -qx OK"
 check "Network shares" "python3 t_netshare.py" "tail -1 | grep -qx OK"
+check "Network switch alignment" "python3 t_netalign.py" "tail -1 | grep -qx OK"
 check "Sign-in page" "python3 t_login.py" "tail -1 | grep -qx OK"
 check "Hidden tabs" "python3 t_tabs.py" "tail -1 | grep -qx OK"
 check "Updater: release candidates" "python3 t_releases.py" "tail -1 | grep -qx OK"

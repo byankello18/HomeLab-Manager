@@ -1,0 +1,22 @@
+# Network tab: the DNS/Sites switch and the page under it don't move when switching sections, at desktop
+# widths; on a phone both are full width. Prints OK or PROBLEM.
+from playwright.sync_api import sync_playwright
+bad = []
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path="/usr/bin/google-chrome")
+    for w in (1440, 1920, 390):
+        pg = b.new_page(viewport={"width": w, "height": 900}); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto("http://127.0.0.1:8099/"); pg.wait_for_timeout(600)
+        pg.fill("#l-user", "admin"); pg.fill("#l-pass", "correct horse"); pg.click("#l-submit"); pg.wait_for_timeout(2500)
+        r = {}
+        for s in ("dns", "sites"):
+            pg.goto(f"http://127.0.0.1:8099/#network/{s}"); pg.wait_for_timeout(2000)
+            r[s] = pg.evaluate("""s => { const seg = document.getElementById("net-seg").getBoundingClientRect();
+              const v = document.getElementById(s + "-view").getBoundingClientRect();
+              return [Math.round(seg.left), Math.round(v.left), Math.round(v.width)]; }""", s)
+            pg.screenshot(path=f"/tmp/t/net_{s}_{w}.png")
+        if r["dns"] != r["sites"]: bad.append(f"{w}px: DNS {r['dns']} vs Sites {r['sites']} (switch left, page left, page width)")
+        if errs: bad.append(f"{w}px page errors: {errs}")
+        pg.close()
+print("OK" if not bad else "PROBLEM: " + " | ".join(bad))

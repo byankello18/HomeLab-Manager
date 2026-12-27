@@ -793,7 +793,7 @@
   #dash-view { max-width: 1566px; margin: 0 auto; }
 
   /* ---------- Sites tab ---------- */
-  #sites-view { max-width: 1148px; margin: 0 auto; }          /* centered, like Settings */
+  #sites-view { max-width: 1248px; margin: 0 auto; }          /* centered, the same width as DNS so the switch above doesn't move */
   #sites-view main { padding: 8px 24px 40px; }
   .st-list { display: grid; gap: 8px; }
   .st-row { display: flex; align-items: flex-start; gap: 12px; background: var(--panel); border: 1px solid var(--line);
@@ -955,7 +955,6 @@
   #rack-frame { display: block; width: 100%; border: 0; background: var(--bg); }
   /* Network tab: the DNS | Sites switch above its two sections */
   .net-bar { padding: 16px 24px 0; max-width: 1248px; margin: 0 auto; box-sizing: border-box; }
-  #network-view[data-on="sites"] .net-bar { max-width: 1148px; }
   .net-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
   .net-seg button { background: transparent; border: 0; color: var(--muted); padding: 6px 16px; border-radius: 7px; font-weight: 600; }
   .net-seg button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line2); }
