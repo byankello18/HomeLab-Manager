@@ -3,6 +3,11 @@
 The middle number goes up for new features, the last number for fixes. A release candidate
 (x.y.z-rc.n) comes before its release; versions before 1.0 (0.x) were the beta.
 
+## 1.0.0 (2026-12-31)
+
+- The first public release of HomeLab Manager. It's the same as 1.0.0-rc.8; the release candidates below list
+  what changed on the way.
+
 ## 1.0.0-rc.8 (2026-12-27)
 
 - Frosted Glass: the TrueNAS card on the Servers page no longer looks lighter than the other server cards (it
